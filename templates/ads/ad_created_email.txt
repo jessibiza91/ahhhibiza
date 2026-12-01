@@ -1,0 +1,16 @@
+{% autoescape off %}
+Hola {{ owner.username }},
+
+Se ha creado el anuncio "{{ ad.title }}" en Ahhh! Ibiza.
+
+Plan: {{ plan }}
+Coste diario: {{ cost }} T/dia
+Estado: {{ status }}
+
+Puedes verlo aqui:
+{{ ad_url }}
+
+Si no has sido tu, escribenos a {{ support_email }}.
+
+El equipo de Ahhh! Ibiza
+{% endautoescape %}

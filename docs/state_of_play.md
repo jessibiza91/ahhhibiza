@@ -1,6 +1,6 @@
 # Estado Actual - Ahhh! Ibiza
 
-Ultima revision: 2026-10-20.
+Ultima revision: 2026-11-30.
 
 Documentos de referencia:
 
@@ -11,7 +11,7 @@ Documentos de referencia:
 
 ## Estado General
 
-La plataforma es un prototipo avanzado funcional en consolidacion. Los flujos principales de cliente, profesional y superadmin existen, y las rutas criticas tienen una suite automatizada de 136 tests.
+La plataforma es un prototipo avanzado funcional en consolidacion. Los flujos principales de cliente, profesional y superadmin existen, y las rutas criticas tienen una suite automatizada de 159 tests.
 
 ## Produccion (desplegada)
 
@@ -42,7 +42,7 @@ Estado a 2026-11-02; detalle completo en `docs/eupago_integracion.md`.
 | Webhook 2.0 (POST JSON + HMAC `X-Signature` base64) | Implementado y **verificado con aviso real** (payload `transaction` singular) |
 | Webhook 1.0 (GET + `chave_api`) | Implementado y **verificado con aviso real**; respaldo sin clave de firma |
 | Datos del cobro | `gateway_reference`, `gateway_entity` y `gateway_transaction_id` guardados en la orden y visibles en el admin |
-| Tests | `EupagoGatewayTest` (37); suite total 141 en verde |
+| Tests | `EupagoGatewayTest` (37); suite total 159 en verde |
 | API key de produccion | Verificada (`201 Success`): crea checkout real |
 | API key de sandbox | Disponible (key demo): checkout y webhooks probados |
 | Clave de firma del canal (2.0) | Disponible; firma base64 confirmada |
@@ -66,9 +66,11 @@ real), configurar el callback y desplegar.
 
 ### Cliente y visitante
 
-- Home con anuncios activos ordenados por prioridad.
-- Busqueda combinable por texto publico y zona.
-- Registro, login y panel privado de cliente.
+- Home rotulada como "Ultimos anuncios" en su pestaña por defecto, con anuncios activos ordenados por prioridad (los que no tienen producto no adelantan a los promocionados).
+- Busqueda combinable por texto publico y zona con pestañas `Anuncios` / `Profesionales`; la pestaña activa se conserva al buscar, limpiar y paginar, con contadores y 12 resultados por pagina.
+- Profesionales listables aunque no tengan anuncio activo, con ficha publica en `/perfiles/<id>/` y tarjetas reutilizables en `templates/partials/`.
+- Telefono, WhatsApp y Telegram de la profesional visibles con texto en el detalle del anuncio, sin iniciar sesion; el contenido HOT sigue exigiendo registro.
+- Registro, login y panel privado de cliente. El login esta limitado a 5 POST/hora: un 403 tras 5 intentos es el rate limit, no un fallo de CSRF.
 - Acceso HOT para usuarios registrados.
 - Favoritas desde home, detalle y panel.
 - Perfil y galeria privados, visibles solo para profesionales favoritas y superadmin.
@@ -79,7 +81,8 @@ real), configurar el callback y desplegar.
 - Perfil editable y galeria interna.
 - Creacion y edicion guiada de anuncios.
 - Galerias publica y HOT.
-- Eleccion de producto de promocion.
+- Eleccion de producto de promocion: obligatorio mientras el anuncio este activo. Si no hay un plan gratuito activo, hay que elegirlo explicitamente (Básico puede pasar a ser de pago).
+- Confirmacion por correo al crear un anuncio (se envia al profesional y al soporte).
 - Dashboard visual responsive.
 - Vista privada de clientes que marcaron sus anuncios como favoritos.
 - Cartera de Tangas con saldo, movimientos, solicitud y compra online de recarga (Eupago en produccion cuando se active; `dummy` en desarrollo).
@@ -89,7 +92,7 @@ real), configurar el callback y desplegar.
 - Patricia entra en el panel visual `/accounts/control/`.
 - Gestion visual de profesionales y clientes.
 - Intervencion directa sobre cuenta, perfil, contacto, galeria y anuncios.
-- Creacion de anuncios y gestion multimedia por cuenta ajena.
+- Creacion de anuncios y gestion multimedia por cuenta ajena; la creacion tambien notifica por correo al profesional y al soporte.
 - Productos de promocion y recarga manual de Tangas.
 - Papelera central, seleccion multiple y purga definitiva.
 - Restauracion individual, multiple o completa desde papelera.
@@ -128,15 +131,22 @@ real), configurar el callback y desplegar.
 - Despliegue Docker en produccion con HTTPS real (Let's Encrypt + renovacion automatica) en `ahibiza.com`; nginx con redireccion 80->443 y reto ACME webroot (`docs/despliegue.md`).
 - Backups diarios (DB + media), timer systemd y copia opcional off-site con rclone/B2.
 - Consumo diario de Tangas de los planes de anuncios con timer systemd y degradacion a plan basico.
+- Portada con el titulo "Ultimos anuncios" en lugar de "Ultimos perfiles".
+- Coste diario del anuncio mostrado solo para lectura en el panel de control; se deriva del producto de promocion y ya no se puede editar a mano para no generar discrepancias con el cobro real.
+- Los anuncios `ACTIVE` exigen producto de promocion. El formulario solo preselecciona un plan activo con coste 0; si Básico deja de ser gratuito, no se asigna automaticamente y el usuario debe elegirlo de forma explicita.
+- Orden por prioridad con `COALESCE(..., 0)`: los anuncios sin producto (datos antiguos) ya no aparecen antes que "Siempre arriba" en PostgreSQL.
+- Aviso por correo al crear un anuncio, tanto desde el flujo del profesional como desde el panel de Patricia: destinatarios dueño + `SiteConfiguration.support_email`, con link al detalle y datos del plan. Requiere SMTP configurado; si falla el envio se registra un warning y la creacion no se interrumpe.
+- Contacto de la profesional publico en el detalle y en la barra movil: se muestran telefono, WhatsApp y Telegram como texto, ademas de los botones de accion. No se publica el correo de la profesional.
+- Buscador de perfiles en portada: la pestaña `Profesionales` busca por username y bio, filtra por zona y ordena primero los perfiles con anuncio promocionado; la ficha publica muestra solo zona, edad, origen, contacto y anuncios activos.
 
 ## Validacion
 
 - `python manage.py check`: correcto.
 - `python manage.py check --deploy` con variables de produccion: correcto.
 - `python manage.py makemigrations --check --dry-run`: sin cambios.
-- `python manage.py test`: 136 tests correctos (filtros, roles, HOT, favoritos, papelera, restauracion, superadmin, recarga online, control de paquetes y pasarela Eupago).
+- `python manage.py test`: 159 tests correctos (filtros, pestañas de anuncios/perfiles, paginacion, roles, HOT, favoritos, papelera, restauracion, superadmin, recarga online, control de paquetes, pasarela Eupago, validacion de anuncios, orden por prioridad, correo de creacion, contacto publico y ficha publica de profesional).
 - Revision responsive en navegador a 360, 768 y 1280 px: sin desbordamiento horizontal.
-- Filtros combinados y resultado de portada comprobados en navegador.
+- Filtros combinados, pestañas y paginacion de portada comprobados en navegador.
 - Dato temporal de revision visual eliminado al finalizar.
 
 ## Pendiente Prioritario

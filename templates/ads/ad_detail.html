@@ -202,7 +202,18 @@
                         <i class="fab fa-telegram text-xl"></i> TELEGRAM NO DISPONIBLE
                     </button>
                     {% endif %}
-                    <p class="text-center text-xs text-slate-400">Menciona que viste el anuncio en Ahhh! Ibiza</p>
+                    <div class="mt-4 pt-4 border-t border-slate-100 text-sm text-slate-600 space-y-1">
+                        {% if ad.owner.phone %}
+                        <p><i class="fas fa-phone mr-2 text-slate-400"></i><span class="font-semibold">Telefono:</span> {{ ad.owner.phone }}</p>
+                        {% endif %}
+                        {% if ad.owner.whatsapp_url and ad.owner.whatsapp_id and ad.owner.whatsapp_id != ad.owner.phone %}
+                        <p><i class="fab fa-whatsapp mr-2 text-green-600"></i><span class="font-semibold">WhatsApp:</span> {{ ad.owner.whatsapp_id }}</p>
+                        {% endif %}
+                        {% if ad.owner.telegram_url %}
+                        <p><i class="fab fa-telegram mr-2 text-sky-600"></i><span class="font-semibold">Telegram:</span> {{ ad.owner.telegram_id }}</p>
+                        {% endif %}
+                    </div>
+                    <p class="text-center text-xs text-slate-400 mt-4">Menciona que viste el anuncio en Ahhh! Ibiza</p>
                 </div>
 
                 <div class="bg-slate-50 p-6 rounded-2xl">
@@ -222,18 +233,21 @@
     <a href="{{ ad.owner.phone_call_url }}" class="mobile-contact-action">
         <i class="fas fa-phone" aria-hidden="true"></i>
         <span>Llamar</span>
+        <small>{{ ad.owner.phone }}</small>
     </a>
     {% endif %}
     {% if ad.owner.whatsapp_url %}
     <a href="{{ ad.owner.whatsapp_url }}" target="_blank" rel="noopener" class="mobile-contact-action whatsapp">
         <i class="fab fa-whatsapp" aria-hidden="true"></i>
         <span>WhatsApp</span>
+        <small>{{ ad.owner.whatsapp_id|default:ad.owner.phone }}</small>
     </a>
     {% endif %}
     {% if ad.owner.telegram_url %}
     <a href="{{ ad.owner.telegram_url }}" target="_blank" rel="noopener" class="mobile-contact-action telegram">
         <i class="fab fa-telegram" aria-hidden="true"></i>
         <span>Telegram</span>
+        <small>{{ ad.owner.telegram_id }}</small>
     </a>
     {% endif %}
 </nav>

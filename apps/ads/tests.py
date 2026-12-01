@@ -3,6 +3,7 @@ import tempfile
 from datetime import date
 from decimal import Decimal
 
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -11,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from apps.accounts.models import CustomUser, FavoriteAd, ProfileMedia, SiteConfiguration
+from apps.accounts.models import CustomUser, FavoriteAd, Profile, ProfileMedia, SiteConfiguration
 from apps.ads.forms import AdForm, ControlAdForm
 from apps.ads.models import Ad, AdImage, PromotionProduct, ServiceTag
 from apps.ads.services import charge_daily_tangas
@@ -29,6 +30,10 @@ class PlatformFlowTestCase(TestCase):
         )
         cls.professional.profile.zone = 'EIVISSA'
         cls.professional.profile.save(update_fields=['zone'])
+        cls.professional.phone = '+34 600 123 456'
+        cls.professional.whatsapp_id = '+34 600 999 888'
+        cls.professional.telegram_id = '@professional_test'
+        cls.professional.save(update_fields=['phone', 'whatsapp_id', 'telegram_id'])
 
         cls.other_professional = CustomUser.objects.create_user(
             username='other_professional',
@@ -118,6 +123,261 @@ class PlatformFlowTestCase(TestCase):
             reverse('ad_detail', args=[self.featured_ad.id])
         )
         self.assertTrue(client_response.context['can_view_private'])
+
+    def test_contact_details_are_public_for_anonymous_visitors(self):
+        response = self.client.get(
+            reverse('ad_detail', args=[self.featured_ad.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Telefono:')
+        self.assertContains(response, '+34 600 123 456')
+        self.assertContains(response, 'tel:+34600123456')
+        self.assertContains(response, 'WhatsApp:')
+        self.assertContains(response, '+34 600 999 888')
+        self.assertContains(response, 'https://wa.me/34600999888')
+        self.assertContains(response, 'Telegram:')
+        self.assertContains(response, '@professional_test')
+
+    def test_home_default_tab_still_lists_ads(self):
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['view_mode'], 'ads')
+        self.assertEqual(response.context['page_obj'].paginator.count, 2)
+        self.assertEqual(
+            [ad.title for ad in response.context['page_obj'].object_list],
+            [self.other_ad.title, self.featured_ad.title],
+        )
+        self.assertQuerySetEqual(
+            response.context['services'],
+            [self.other_ad, self.featured_ad],
+        )
+
+    def test_home_profiles_tab_lists_professional_without_ads(self):
+        profile_only = CustomUser.objects.create_user(
+            username='profile_only',
+            password='test-password',
+            email='profile_only@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+        profile = profile_only.profile
+        profile.bio = 'Perfil sin anuncios activos.'
+        profile.zone = 'EIVISSA'
+        profile.origin = 'LAT'
+        profile.birth_date = date(1990, 1, 1)
+        profile.save()
+        profile_only.phone = '+34 611 222 333'
+        profile_only.whatsapp_id = '+34 611 444 555'
+        profile_only.telegram_id = '@profile_only'
+        profile_only.save(update_fields=['phone', 'whatsapp_id', 'telegram_id'])
+
+        response = self.client.get(reverse('home'), {'view': 'profiles'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['view_mode'], 'profiles')
+        self.assertFalse(profile_only.ads.exists())
+        self.assertContains(response, profile_only.username)
+        self.assertContains(response, reverse('public_profile', args=[profile_only.id]))
+        self.assertContains(response, 'Perfil sin anuncios activos.')
+        self.assertContains(response, 'Eivissa')
+        self.assertContains(response, 'Latina')
+        self.assertContains(response, '+34 611 222 333')
+        self.assertContains(response, 'tel:+34611222333')
+
+    def test_profile_card_does_not_expose_private_fields(self):
+        self.professional.email = 'private-only@example.com'
+        self.professional.tangas_balance = Decimal('999.99')
+        self.professional.save(update_fields=['email', 'tangas_balance'])
+        profile = self.professional.profile
+        profile.instagram_url = 'https://instagram.com/private_only_profile'
+        profile.save(update_fields=['instagram_url'])
+
+        response = self.client.get(reverse('home'), {'view': 'profiles'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'private-only@example.com')
+        self.assertNotContains(response, '999.99')
+        self.assertNotContains(response, 'https://instagram.com/private_only_profile')
+        self.assertNotContains(response, '/control/')
+
+    def test_home_profiles_tab_filters_by_query_and_zone(self):
+        target = CustomUser.objects.create_user(
+            username='zone_target',
+            password='test-password',
+            email='zone_target@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+        profile = target.profile
+        profile.bio = 'Bio unica para encontrar.'
+        profile.zone = 'SANT_JOAN'
+        profile.save(update_fields=['bio', 'zone'])
+
+        response = self.client.get(reverse('home'), {
+            'view': 'profiles',
+            'q': 'unica',
+            'zone': 'SANT_JOAN',
+        })
+        self.assertEqual(
+            [user.username for user in response.context['professionals']],
+            [target.username],
+        )
+
+        username_response = self.client.get(reverse('home'), {
+            'view': 'profiles',
+            'q': 'zone_target',
+        })
+        self.assertEqual(
+            [user.username for user in username_response.context['professionals']],
+            [target.username],
+        )
+
+        invalid_zone_response = self.client.get(reverse('home'), {
+            'view': 'profiles',
+            'zone': 'NOT_A_ZONE',
+        })
+        self.assertEqual(invalid_zone_response.context['selected_zone'], '')
+        self.assertEqual(invalid_zone_response.context['profiles_total'], 3)
+
+    def test_filters_clear_keeps_view(self):
+        response = self.client.get(reverse('home'), {
+            'view': 'profiles',
+            'q': 'relax',
+            'zone': 'EIVISSA',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="view" value="profiles"')
+        self.assertContains(response, 'href="/?view=profiles"')
+
+    def test_home_paginates_both_tabs(self):
+        for index in range(13):
+            user = CustomUser.objects.create_user(
+                username=f'paged_pro_{index}',
+                password='test-password',
+                email=f'paged_pro_{index}@example.com',
+                type=CustomUser.Types.PROFESSIONAL,
+            )
+            Ad.objects.create(
+                owner=user,
+                title=f'Anuncio paginado {index}',
+                status=Ad.Status.ACTIVE,
+            )
+
+        ads_response = self.client.get(reverse('home'))
+        self.assertEqual(ads_response.context['page_obj'].paginator.count, 15)
+        self.assertEqual(len(ads_response.context['page_obj'].object_list), 12)
+
+        ads_page_two = self.client.get(reverse('home'), {'page': 2})
+        self.assertEqual(ads_page_two.status_code, 200)
+        self.assertEqual(ads_page_two.context['page_obj'].number, 2)
+        self.assertEqual(len(ads_page_two.context['page_obj'].object_list), 3)
+
+        profiles_response = self.client.get(reverse('home'), {'view': 'profiles'})
+        self.assertEqual(profiles_response.context['page_obj'].paginator.count, 15)
+        self.assertEqual(len(profiles_response.context['page_obj'].object_list), 12)
+
+        profiles_page_two = self.client.get(reverse('home'), {
+            'view': 'profiles',
+            'page': 2,
+        })
+        self.assertEqual(profiles_page_two.status_code, 200)
+        self.assertEqual(profiles_page_two.context['page_obj'].number, 2)
+        self.assertEqual(len(profiles_page_two.context['page_obj'].object_list), 3)
+
+        for bad_page in ['xx', '999']:
+            bad_response = self.client.get(reverse('home'), {
+                'view': 'profiles',
+                'page': bad_page,
+            })
+            self.assertEqual(bad_response.status_code, 200)
+
+    def test_public_profile_is_public_and_shows_only_public_fields(self):
+        self.professional.email = 'private-profile@example.com'
+        self.professional.tangas_balance = Decimal('777.77')
+        self.professional.save(update_fields=['email', 'tangas_balance'])
+        profile = self.professional.profile
+        profile.instagram_url = 'https://instagram.com/private_profile_xyz'
+        profile.save(update_fields=['instagram_url'])
+
+        response = self.client.get(
+            reverse('public_profile', args=[self.professional.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.professional.username)
+        self.assertContains(response, self.featured_ad.title)
+        self.assertContains(response, self.featured_ad.public_description)
+        self.assertContains(response, 'Telefono: +34 600 123 456')
+        self.assertNotContains(response, self.featured_ad.hot_description)
+        self.assertNotContains(response, 'private-profile@example.com')
+        self.assertNotContains(response, '777.77')
+        self.assertNotContains(response, 'https://instagram.com/private_profile_xyz')
+        self.assertNotContains(response, '/control/')
+
+    def test_public_profile_without_ads_shows_empty_state(self):
+        user = CustomUser.objects.create_user(
+            username='profile_no_ads',
+            password='test-password',
+            email='profile_no_ads@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+
+        response = self.client.get(reverse('public_profile', args=[user.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'todavia no tiene anuncios activos')
+
+    def test_public_profile_returns_404_for_invalid_users(self):
+        self.assertEqual(
+            self.client.get(reverse('public_profile', args=[self.client_user.id])).status_code,
+            404,
+        )
+
+        inactive = CustomUser.objects.create_user(
+            username='inactive_pro',
+            password='test-password',
+            email='inactive_pro@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+        inactive.is_active = False
+        inactive.save(update_fields=['is_active'])
+        self.assertEqual(
+            self.client.get(reverse('public_profile', args=[inactive.id])).status_code,
+            404,
+        )
+
+        trashed = CustomUser.objects.create_user(
+            username='trashed_pro',
+            password='test-password',
+            email='trashed_pro@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+        trashed.trashed_at = timezone.now()
+        trashed.save(update_fields=['trashed_at'])
+        self.assertEqual(
+            self.client.get(reverse('public_profile', args=[trashed.id])).status_code,
+            404,
+        )
+
+        orphan = CustomUser.objects.create_user(
+            username='orphan_pro',
+            password='test-password',
+            email='orphan_pro@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+        Profile.objects.filter(user=orphan).delete()
+        self.assertEqual(
+            self.client.get(reverse('public_profile', args=[orphan.id])).status_code,
+            404,
+        )
+
+    def test_ad_detail_hot_still_locked_for_visitors(self):
+        response = self.client.get(
+            reverse('ad_detail', args=[self.featured_ad.id])
+        )
+
+        self.assertNotContains(response, self.featured_ad.hot_description)
 
     def test_client_can_toggle_favorite_only_by_post(self):
         self.client.force_login(self.client_user)
@@ -428,6 +688,7 @@ class AdMediaUploadTestCase(TestCase):
             email='uploader_prof@example.com',
             type=CustomUser.Types.PROFESSIONAL,
         )
+        self.basic = PromotionProduct.objects.get(name='Basico')
         self.client.force_login(self.professional)
 
     def _png_bytes(self):
@@ -441,6 +702,7 @@ class AdMediaUploadTestCase(TestCase):
             'title': 'Anuncio con archivo invalido',
             'public_description': 'Test',
             'status': 'ACTIVE',
+            'promotion_product': str(self.basic.pk),
             'public_media': [fake],
         })
 
@@ -453,6 +715,7 @@ class AdMediaUploadTestCase(TestCase):
             'title': 'Anuncio valido',
             'public_description': 'Test',
             'status': 'ACTIVE',
+            'promotion_product': str(self.basic.pk),
             'public_media': [img],
         })
 
@@ -463,6 +726,33 @@ class AdMediaUploadTestCase(TestCase):
         )
         ad = Ad.objects.get(title='Anuncio valido')
         self.assertEqual(ad.gallery.count(), 1)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_ad_create_notifies_owner_and_support(self):
+        mail.outbox.clear()
+        img = SimpleUploadedFile('foto.png', self._png_bytes(), content_type='image/png')
+
+        response = self.client.post(reverse('ad_create'), {
+            'title': 'Anuncio con correo',
+            'public_description': 'Test',
+            'status': 'ACTIVE',
+            'promotion_product': str(self.basic.pk),
+            'public_media': [img],
+        })
+
+        self.assertRedirects(
+            response,
+            reverse('professional_dashboard'),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        ad = Ad.objects.get(title='Anuncio con correo')
+        self.assertIn(self.professional.email, message.to)
+        self.assertIn('soporte@ahhh-ibiza.com', message.to)
+        self.assertIn(ad.title, message.subject)
+        self.assertIn(str(ad.pk), message.body)
+        self.assertIn(self.basic.name, message.body)
 
 
 class DailyTangasChargeTestCase(TestCase):
@@ -598,6 +888,24 @@ class DailyTangasChargeTestCase(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn('promotion_product', form.errors)
+
+    def test_active_ad_requires_promotion_product(self):
+        data = self._form_data(self.basic)
+        data.pop('promotion_product')
+
+        form = AdForm(data, owner=self.professional)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('promotion_product', form.errors)
+
+    def test_closed_ad_allows_no_promotion_product(self):
+        data = self._form_data(self.basic)
+        data.pop('promotion_product')
+        data['status'] = Ad.Status.CERRADO
+
+        form = AdForm(data, owner=self.professional)
+
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_form_charges_first_day_on_save(self):
         self._set_balance('25.00')
@@ -747,6 +1055,65 @@ class DailyTangasChargeTestCase(TestCase):
         self.assertTrue(ad.tangas_charge_exempt)
         self.assertEqual(ad.tangas_exempt_reason, 'Cortesia de Patricia')
 
+    def test_control_form_syncs_price_without_editable_input(self):
+        ad = self._ad(plan=self.basic)
+        form = ControlAdForm({
+            'title': 'Anuncio de consumo',
+            'public_description': 'Descripcion de prueba.',
+            'hot_description': '',
+            'services': [],
+            'promotion_product': str(self.featured.pk),
+            'status': Ad.Status.ACTIVE,
+        }, instance=ad)
+
+        self.assertNotIn('price_tangas', form.fields)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        ad = form.save()
+
+        self.assertEqual(ad.promotion_product, self.featured)
+        self.assertEqual(ad.price_tangas, 10)
+
+    def test_control_form_rejects_active_ad_without_product(self):
+        ad = self._ad(plan=self.basic)
+        form = ControlAdForm({
+            'title': 'Anuncio de consumo',
+            'public_description': 'Descripcion de prueba.',
+            'hot_description': '',
+            'services': [],
+            'status': Ad.Status.ACTIVE,
+        }, instance=ad)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('promotion_product', form.errors)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_control_ad_create_notifies_owner_and_support(self):
+        mail.outbox.clear()
+        self.client.force_login(self.superadmin)
+
+        response = self.client.post(
+            reverse('control_ad_create_for_user', args=[self.professional.pk]),
+            {
+                'title': 'Anuncio creado por Patricia',
+                'public_description': 'Descripcion de prueba.',
+                'hot_description': '',
+                'services': [],
+                'promotion_product': str(self.featured.pk),
+                'status': Ad.Status.ACTIVE,
+            },
+        )
+
+        ad = Ad.objects.get(title='Anuncio creado por Patricia')
+        self.assertRedirects(
+            response,
+            reverse('control_ad_detail', args=[ad.pk]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(self.professional.email, mail.outbox[0].to)
+        self.assertIn('soporte@ahhh-ibiza.com', mail.outbox[0].to)
+
     def test_control_view_persists_exemption(self):
         ad = self._ad(plan=self.featured)
         self.client.force_login(self.superadmin)
@@ -782,4 +1149,36 @@ class DailyTangasChargeTestCase(TestCase):
         detail_response = self.client.get(reverse('control_ad_detail', args=[ad.pk]))
         self.assertEqual(detail_response.status_code, 302)
         self.assertIn('/admin/login/', detail_response.url)
+
+
+class AdOrderingTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = CustomUser.objects.create_user(
+            username='ordering_pro',
+            password='test-password',
+            email='ordering@example.com',
+            type=CustomUser.Types.PROFESSIONAL,
+        )
+        cls.top = PromotionProduct.objects.get(name='Siempre arriba')
+
+    def test_ads_without_product_do_not_outrank_promoted_ads(self):
+        without_product = Ad.objects.create(
+            owner=self.owner,
+            title='Sin producto',
+            status=Ad.Status.ACTIVE,
+        )
+        promoted = Ad.objects.create(
+            owner=self.owner,
+            title='Siempre arriba',
+            promotion_product=self.top,
+            price_tangas=self.top.price_tangas,
+            status=Ad.Status.ACTIVE,
+        )
+
+        response = self.client.get(reverse('home'))
+        titles = [ad.title for ad in response.context['services']]
+
+        self.assertEqual(titles[0], promoted.title)
+        self.assertIn(without_product.title, titles)
 

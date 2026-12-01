@@ -21,6 +21,16 @@ class MultipleFileField(forms.FileField):
 
         return [super().clean(data, initial)]
 
+
+def _free_default_product():
+    return (
+        PromotionProduct.objects
+        .filter(is_active=True, price_tangas=0)
+        .order_by('-priority_weight', 'pk')
+        .first()
+    )
+
+
 class AdForm(forms.ModelForm):
     STATUS_CHOICES = [
         ('ACTIVE', 'Activo'),
@@ -85,6 +95,10 @@ class AdForm(forms.ModelForm):
         # self.instance durante is_valid(), lo que enmascara el plan previo.
         self._original_promotion_product_id = self.instance.promotion_product_id
         self.fields['promotion_product'].queryset = PromotionProduct.objects.filter(is_active=True)
+        if not self.instance.pk and not self.initial.get('promotion_product'):
+            default_product = _free_default_product()
+            if default_product:
+                self.initial['promotion_product'] = default_product.pk
 
     def _is_exempt(self):
         return bool(
@@ -95,6 +109,11 @@ class AdForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         product = cleaned_data.get('promotion_product')
+        if cleaned_data.get('status') == Ad.Status.ACTIVE and not product:
+            self.add_error(
+                'promotion_product',
+                'Elige un producto de promocion para publicar un anuncio activo.',
+            )
         # El primer dia de un plan de pago se cobra al elegirlo (ver save()).
         # Solo se exige saldo cuando el plan cambia: mantener el plan actual
         # nunca vuelve a cobrar.
@@ -171,17 +190,41 @@ class ControlAdForm(forms.ModelForm):
 
     class Meta:
         model = Ad
-        fields = ['title', 'public_description', 'hot_description', 'services', 'promotion_product', 'price_tangas', 'status', 'tangas_charge_exempt', 'tangas_exempt_reason']
+        fields = ['title', 'public_description', 'hot_description', 'services', 'promotion_product', 'status', 'tangas_charge_exempt', 'tangas_exempt_reason']
         widgets = {
             'title': forms.TextInput(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500'}),
             'public_description': forms.Textarea(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500', 'rows': 5}),
             'hot_description': forms.Textarea(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500 border-fuchsia-200 bg-fuchsia-50', 'rows': 5}),
             'promotion_product': forms.Select(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500 bg-white'}),
-            'price_tangas': forms.NumberInput(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500', 'min': '0'}),
             'status': forms.Select(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500 bg-white'}),
             'tangas_charge_exempt': forms.CheckboxInput(attrs={'class': 'h-5 w-5 rounded text-fuchsia-600'}),
             'tangas_exempt_reason': forms.TextInput(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500', 'placeholder': 'P.ej. cortesia para lanzamiento'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk and not self.initial.get('promotion_product'):
+            default_product = _free_default_product()
+            if default_product:
+                self.initial['promotion_product'] = default_product.pk
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('status') == Ad.Status.ACTIVE and not cleaned_data.get('promotion_product'):
+            self.add_error(
+                'promotion_product',
+                'Elige un producto de promocion para publicar un anuncio activo.',
+            )
+        return cleaned_data
+
+    def save(self, commit=True):
+        ad = super().save(commit=False)
+        product = ad.promotion_product
+        ad.price_tangas = product.price_tangas if product else 0
+        if commit:
+            ad.save()
+            self.save_m2m()
+        return ad
 
 
 class PromotionProductForm(forms.ModelForm):

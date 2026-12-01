@@ -455,16 +455,89 @@ select:focus {
     display: none;
 }
 
+.search-card {
+    width: min(100% - 2rem, 1040px);
+    overflow: hidden;
+    background: white;
+    border: 1px solid #d1d5db;
+    border-radius: 14px;
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.1);
+}
+
+.search-tabs {
+    display: flex;
+    justify-content: flex-start;
+    padding: 0 0.75rem;
+    background: rgba(248, 250, 252, 0.85);
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.search-tab {
+    position: relative;
+    min-height: 46px;
+    padding: 0 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #64748b;
+    background: transparent;
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+.search-tab:hover {
+    color: #be185d;
+    background: rgba(253, 242, 248, 0.75);
+}
+
+.search-tab.is-active {
+    color: #111827;
+    background: white;
+}
+
+.search-tab.is-active::after {
+    content: "";
+    position: absolute;
+    right: 0.5rem;
+    bottom: -1px;
+    left: 0.5rem;
+    height: 3px;
+    background: var(--ahhh-fuchsia);
+    border-radius: 3px 3px 0 0;
+}
+
+.search-tab-count {
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.search-tab.is-active .search-tab-count {
+    background: #fdf2f8;
+    color: #be185d;
+}
+
 .home-filters {
     display: grid;
     grid-template-columns: minmax(240px, 2fr) minmax(180px, 1fr) auto auto;
     gap: 0.65rem;
-    width: min(100% - 2rem, 1040px);
-    padding: 0.75rem;
+    width: 100%;
+    padding: 0.85rem 0.75rem 0.75rem;
     background: white;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .filter-field {
@@ -550,9 +623,30 @@ select:focus {
         padding: 3rem 0 2rem;
     }
 
+    .search-card {
+        width: calc(100% - 1.25rem);
+        border-radius: 12px;
+    }
+
+    .search-tabs {
+        padding: 0;
+    }
+
+    .search-tab {
+        flex: 1 1 50%;
+        justify-content: center;
+        padding: 0 0.5rem;
+        border-radius: 0;
+        font-size: 0.9rem;
+    }
+
+    .search-tab.is-active::after {
+        right: 0;
+        left: 0;
+    }
+
     .home-filters {
         grid-template-columns: 1fr;
-        width: calc(100% - 1.25rem);
     }
 
     .filter-search {
@@ -672,6 +766,16 @@ select:focus {
 
     .mobile-contact-action i {
         font-size: 1.1rem;
+    }
+
+    .mobile-contact-action small {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.6rem;
+        font-weight: 500;
+        opacity: 0.85;
     }
 
     .mobile-contact-action.whatsapp {

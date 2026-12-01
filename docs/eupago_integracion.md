@@ -21,7 +21,7 @@ previstas).
   puede aplicar y hay que buscar otra pasarela.
 - **Estado (oct. 2026):** visto bueno de la plataforma conseguido; pendiente de
   la fase 0 el KYC y las credenciales. Fases 1 y 2 completas (adaptador +
-  registro + variables + tests, **136 en total en verde**), incluido soporte
+  registro + variables + tests, **159 en total en verde**), incluido soporte
   de **webhook 1.0 y 2.0**. Se dispone de una **API key de produccion
   verificada** (`201 Success` en `clientes.eupago.pt`); siguen pendientes:
   API key de **sandbox** (las claves no sirven entre entornos) y, solo para
@@ -44,7 +44,7 @@ La doc de Eupago no cubre todo; esto se verifico a mano (oct. 2026):
 ## Que ya existe en el proyecto (no reimplementar)
 
 El sistema de pagos esta abstraerto tras una interfaz comun. Piezas ya
-resueltas y verificadas (136 tests, incluidos `RechargeFlowTest` y
+resueltas y verificadas (159 tests, incluidos `RechargeFlowTest` y
 `EupagoGatewayTest`):
 
 | Pieza | Archivo | Rol |

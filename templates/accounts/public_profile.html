@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-10">
+    <div class="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-white shadow-xl">
+        <section class="border-b border-slate-100 p-6 md:p-10">
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
+                {% if profile.avatar %}
+                <img src="{{ profile.avatar.url }}" alt="{{ professional.username }}" class="h-28 w-28 shrink-0 rounded-3xl bg-slate-100 object-cover shadow-md">
+                {% else %}
+                <div class="flex h-28 w-28 shrink-0 items-center justify-center rounded-3xl bg-purple-50 text-purple-300 shadow-md">
+                    <i class="fas fa-user text-4xl" aria-hidden="true"></i>
+                </div>
+                {% endif %}
+
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold uppercase tracking-widest text-fuchsia-600">Perfil publico</p>
+                    <h1 class="mt-1 text-3xl font-serif font-bold text-slate-900">{{ professional.username }}</h1>
+
+                    {% if profile.bio %}
+                    <p class="mt-4 whitespace-pre-line text-slate-600">{{ profile.bio|linebreaks }}</p>
+                    {% endif %}
+
+                    <div class="mt-5 flex flex-wrap gap-2 text-sm font-semibold text-slate-600">
+                        <span class="rounded-full bg-slate-100 px-4 py-2">
+                            <i class="fas fa-map-marker-alt mr-1 text-fuchsia-500" aria-hidden="true"></i>{{ profile.get_zone_display }}
+                        </span>
+                        {% if profile.get_age %}
+                        <span class="rounded-full bg-slate-100 px-4 py-2">{{ profile.get_age }} anos</span>
+                        {% endif %}
+                        <span class="rounded-full bg-slate-100 px-4 py-2">{{ profile.get_origin_display }}</span>
+                    </div>
+
+                    {% if professional.phone_call_url or professional.whatsapp_url or professional.telegram_url %}
+                    <div class="mt-5 flex flex-wrap gap-2">
+                        {% if professional.phone_call_url %}
+                        <a href="{{ professional.phone_call_url }}" class="rounded-xl bg-fuchsia-50 px-4 py-3 text-sm font-bold text-fuchsia-700 hover:bg-fuchsia-100">
+                            <i class="fas fa-phone mr-2" aria-hidden="true"></i>Telefono: {{ professional.phone }}
+                        </a>
+                        {% endif %}
+                        {% if professional.whatsapp_url %}
+                        <a href="{{ professional.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-green-50 px-4 py-3 text-sm font-bold text-green-700 hover:bg-green-100">
+                            <i class="fab fa-whatsapp mr-2" aria-hidden="true"></i>WhatsApp: {{ professional.whatsapp_id|default:professional.phone }}
+                        </a>
+                        {% endif %}
+                        {% if professional.telegram_url %}
+                        <a href="{{ professional.telegram_url }}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-sky-50 px-4 py-3 text-sm font-bold text-sky-700 hover:bg-sky-100">
+                            <i class="fab fa-telegram mr-2" aria-hidden="true"></i>Telegram: {{ professional.telegram_id }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section class="p-6 md:p-10">
+            <div class="mb-6 flex items-end justify-between gap-4 border-b border-slate-100 pb-5">
+                <div>
+                    <h2 class="text-2xl font-serif font-bold text-slate-900">Anuncios</h2>
+                    <p class="mt-1 text-sm text-slate-500">{{ ads|length }} anuncios activos</p>
+                </div>
+                <a href="{% url 'home' %}?view=profiles" class="text-sm font-bold text-fuchsia-600 hover:underline">Volver a profesionales</a>
+            </div>
+
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {% for ad in ads %}
+                {% include 'partials/public_ad_card.html' %}
+                {% empty %}
+                <div class="col-span-full py-14 text-center text-slate-400">
+                    <i class="fas fa-image mb-4 text-5xl text-slate-200" aria-hidden="true"></i>
+                    <p>Este profesional todavia no tiene anuncios activos.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

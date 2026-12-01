@@ -4,6 +4,7 @@ from django.db.models import Count, F, Q
 from django.core.files import File
 from .models import Ad, AdImage, PromotionProduct, ServiceTag
 from .forms import AdForm, ControlAdForm, PromotionProductForm, ServiceTagForm
+from .services import notify_ad_created
 from apps.accounts.models import CustomUser, FavoriteAd, ProfileMedia
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
@@ -75,7 +76,9 @@ def ad_create(request):
             # Handle Hot Media (is_private=True)
             for f in form.cleaned_data['hot_media']:
                 AdImage.objects.create(ad=ad, image=f, is_private=True)
-                
+
+            notify_ad_created(ad, request)
+
             if 'save_and_preview' in request.POST:
                 return redirect('ad_detail', ad_id=ad.id)
             return redirect('professional_dashboard')
@@ -314,6 +317,7 @@ def control_ad_create_for_user(request, user_id):
             for f in form.cleaned_data['hot_media']:
                 AdImage.objects.create(ad=ad, image=f, is_private=True)
 
+            notify_ad_created(ad, request)
 
             if 'save_and_preview' in request.POST:
                 return redirect('ad_detail', ad_id=ad.id)

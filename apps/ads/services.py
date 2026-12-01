@@ -1,10 +1,14 @@
 import logging
 
+from django.conf import settings
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
+from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 
-from apps.accounts.models import CustomUser
+from apps.accounts.models import CustomUser, SiteConfiguration
 
 from .models import Ad, PromotionProduct
 
@@ -121,3 +125,36 @@ def charge_daily_tangas(for_date=None, dry_run=False):
         'downgraded': downgraded,
         'details': details,
     }
+
+
+def notify_ad_created(ad, request=None):
+    config = SiteConfiguration.objects.first()
+    support_email = config.support_email if config else 'soporte@ahhh-ibiza.com'
+    recipients = list(dict.fromkeys([ad.owner.email, support_email]))
+    path = reverse('ad_detail', args=[ad.pk])
+    if request is not None:
+        ad_url = request.build_absolute_uri(path)
+    elif settings.AHHH_PUBLIC_BASE_URL:
+        ad_url = f'{settings.AHHH_PUBLIC_BASE_URL}{path}'
+    else:
+        ad_url = path
+
+    body = render_to_string('ads/ad_created_email.txt', {
+        'ad': ad,
+        'owner': ad.owner,
+        'plan': ad.promotion_product.name if ad.promotion_product else 'Sin producto de promocion',
+        'cost': ad.price_tangas,
+        'status': ad.get_status_display(),
+        'ad_url': ad_url,
+        'support_email': support_email,
+    })
+
+    sent = send_mail(
+        f'Anuncio creado: {ad.title}',
+        body.strip(),
+        settings.DEFAULT_FROM_EMAIL,
+        recipients,
+        fail_silently=True,
+    )
+    if not sent:
+        logger.warning('No se pudo enviar el correo de anuncio creado %s', ad.pk)

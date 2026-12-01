@@ -190,7 +190,7 @@ su API al contrato de `BaseGateway`.
 
 ## Estado
 
-Implementado y verificado (**136 tests** de la suite completa, incluyendo
+Implementado y verificado (**159 tests** de la suite completa, incluyendo
 `RechargeFlowTest` y `EupagoGatewayTest`): creacion de orden PENDING, checkout,
 confirmacion con acreditacion atomica e idempotente, fallo sin acreditacion,
 cancelacion, gestion visual de paquetes por superadmin y admin de Django para

@@ -10,97 +10,154 @@
         Relax y diversion en la guia mas exclusiva de la isla.
     </p>
 
-    <form method="get" action="{% url 'home' %}" class="home-filters" aria-label="Buscar profesionales">
-        <label class="filter-field filter-search">
-            <span class="sr-only">Texto de busqueda</span>
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="search" name="q" value="{{ query }}" placeholder="Nombre, servicio o palabra">
-        </label>
+    <div class="search-card">
+        <div class="search-tabs" role="tablist" aria-label="Tipo de resultado">
+            <a href="{% url 'home' %}?view=ads{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_zone %}&amp;zone={{ selected_zone|urlencode }}{% endif %}"
+               class="search-tab {% if view_mode == 'ads' %}is-active{% endif %}"
+               role="tab"
+               aria-controls="search-panel"
+               aria-selected="{% if view_mode == 'ads' %}true{% else %}false{% endif %}">
+                <i class="fas fa-image" aria-hidden="true"></i>
+                <span>Anuncios</span>
+                <span class="search-tab-count">{{ ads_total }}</span>
+            </a>
+            <a href="{% url 'home' %}?view=profiles{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_zone %}&amp;zone={{ selected_zone|urlencode }}{% endif %}"
+               class="search-tab {% if view_mode == 'profiles' %}is-active{% endif %}"
+               role="tab"
+               aria-controls="search-panel"
+               aria-selected="{% if view_mode == 'profiles' %}true{% else %}false{% endif %}">
+                <i class="fas fa-users" aria-hidden="true"></i>
+                <span>Profesionales</span>
+                <span class="search-tab-count">{{ profiles_total }}</span>
+            </a>
+        </div>
 
-        <label class="filter-field">
-            <span class="sr-only">Zona</span>
-            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-            <select name="zone">
-                <option value="">Toda Ibiza</option>
-                {% for zone_value, zone_label in zones %}
-                <option value="{{ zone_value }}" {% if selected_zone == zone_value %}selected{% endif %}>
-                    {{ zone_label }}
-                </option>
-                {% endfor %}
-            </select>
-        </label>
+        <form method="get" action="{% url 'home' %}" id="search-panel" class="home-filters" aria-label="Buscar profesionales">
+            <input type="hidden" name="view" value="{{ view_mode }}">
 
-        <button type="submit" class="filter-submit">
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <span>Buscar</span>
-        </button>
+            <label class="filter-field filter-search">
+                <span class="sr-only">Texto de busqueda</span>
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="search" name="q" value="{{ query }}" placeholder="{% if view_mode == 'profiles' %}Nombre, bio o palabra{% else %}Nombre, servicio o palabra{% endif %}">
+            </label>
 
-        {% if filters_active %}
-        <a href="{% url 'home' %}" class="filter-clear" title="Quitar filtros">
-            <i class="fas fa-times" aria-hidden="true"></i>
-            <span>Limpiar</span>
-        </a>
-        {% endif %}
-    </form>
+            <label class="filter-field">
+                <span class="sr-only">Zona</span>
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                <select name="zone">
+                    <option value="">Toda Ibiza</option>
+                    {% for zone_value, zone_label in zones %}
+                    <option value="{{ zone_value }}" {% if selected_zone == zone_value %}selected{% endif %}>
+                        {{ zone_label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <button type="submit" class="filter-submit">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <span>Buscar</span>
+            </button>
+
+            {% if filters_active %}
+            <a href="{% url 'home' %}?view={{ view_mode }}" class="filter-clear" title="Quitar filtros">
+                <i class="fas fa-times" aria-hidden="true"></i>
+                <span>Limpiar</span>
+            </a>
+            {% endif %}
+        </form>
+    </div>
 </section>
 
 <section class="container pb-16 pt-8">
-    <div class="flex justify-between items-end mb-8 border-b border-gray-200 pb-5">
-        <div>
-            <h2 class="text-3xl font-serif">{% if filters_active %}Resultados{% else %}Ultimos perfiles{% endif %}</h2>
-            {% if filters_active %}
-            <p class="text-sm text-gray-500 mt-1">{{ services|length }} profesionales encontrados</p>
+    <div class="mb-8 border-b border-gray-200 pb-5">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 class="text-3xl font-serif">
+                    {% if view_mode == 'profiles' %}Profesionales{% elif filters_active %}Resultados{% else %}Ultimos anuncios{% endif %}
+                </h2>
+                <p class="mt-1 text-sm text-gray-500">
+                    {% if view_mode == 'profiles' %}{{ profiles_total }}{% else %}{{ ads_total }}{% endif %}
+                    {% if view_mode == 'profiles' %}profesionales{% else %}anuncios{% endif %} encontrados
+                </p>
+                {% if page_obj.paginator.count %}
+                <p class="mt-1 text-xs text-gray-400">
+                    Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }}
+                </p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if filters_active %}
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
+            {% if query %}
+            <span class="rounded-full bg-fuchsia-50 px-3 py-1 text-fuchsia-700">Buscando: "{{ query }}"</span>
+            {% endif %}
+            {% if selected_zone %}
+            <span class="rounded-full bg-slate-100 px-3 py-1">Zona: {{ selected_zone }}</span>
             {% endif %}
         </div>
+        {% endif %}
     </div>
 
-    <div class="grid-ads">
-        {% for ad in services %}
-        <article class="card">
-            <div class="relative">
-                {% with cover=ad.cover_image %}
-                {% if cover %}
-                <img src="{{ cover.image.url }}" alt="{{ ad.title }}" class="card-img">
-                {% else %}
-                <div class="card-img flex items-center justify-center text-gray-300">
-                    <i class="fas fa-image text-4xl"></i>
-                </div>
-                {% endif %}
-                {% endwith %}
-                {% if user.is_authenticated and user.type == 'CLIENT' %}
-                <form method="post" action="{% url 'toggle_favorite_ad' ad.id %}" class="absolute right-3 top-3">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit" class="h-11 w-11 rounded-full bg-white/95 text-fuchsia-600 shadow-lg hover:bg-fuchsia-50 transition" title="{% if ad.id in favorite_ids %}Quitar de favoritas{% else %}Guardar favorita{% endif %}">
-                        <i class="{% if ad.id in favorite_ids %}fas{% else %}far{% endif %} fa-heart"></i>
-                    </button>
-                </form>
-                {% endif %}
-            </div>
-
-            <div class="card-body">
-                <div class="card-zone">
-                    <i class="fas fa-map-marker-alt text-purple-500"></i>
-                    <span>{{ ad.owner.profile.get_zone_display|default:"Ibiza" }}</span>
-                </div>
-
-                <h3 class="card-title">{{ ad.title }}</h3>
-                <p class="text-gray-500 text-sm line-clamp-2 mb-6">
-                    {{ ad.public_description|truncatechars:80 }}
-                </p>
-
-                <a href="{% url 'ad_detail' ad.id %}" class="btn-outline w-full text-center block">Ver Perfil</a>
-            </div>
-        </article>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {% for item in page_obj %}
+        {% if view_mode == 'profiles' %}
+        {% include 'partials/public_profile_card.html' with professional=item %}
+        {% else %}
+        {% include 'partials/public_ad_card.html' with ad=item %}
+        {% endif %}
         {% empty %}
-        <div class="col-span-3 text-center py-20 text-gray-400">
-            <i class="fas fa-image text-6xl mb-4 text-gray-200"></i>
-            <p>{% if filters_active %}No hay profesionales que coincidan con estos filtros.{% else %}Aun no hay anuncios activos.{% endif %}</p>
+        <div class="col-span-full py-20 text-center text-gray-400">
+            <i class="fas fa-image mb-4 text-6xl text-gray-200" aria-hidden="true"></i>
+            <p>
+                {% if view_mode == 'profiles' %}
+                No hay profesionales que coincidan con estos filtros.
+                {% elif filters_active %}
+                No hay anuncios que coincidan con estos filtros.
+                {% else %}
+                Aun no hay anuncios activos.
+                {% endif %}
+            </p>
             {% if filters_active %}
-            <a href="{% url 'home' %}" class="btn-outline inline-block mt-5">Ver todos los perfiles</a>
+            <a href="{% url 'home' %}?view={{ view_mode }}" class="btn-outline mt-5 inline-block">
+                {% if view_mode == 'profiles' %}Ver todos los profesionales{% else %}Ver todos los anuncios{% endif %}
+            </a>
             {% endif %}
         </div>
         {% endfor %}
     </div>
+
+    {% if page_obj.has_other_pages %}
+    {% with params="view="|add:view_mode %}
+    <nav class="mt-10 flex flex-wrap items-center justify-center gap-3" aria-label="Paginacion">
+        {% if page_obj.has_previous %}
+        <a href="{% url 'home' %}?{{ params }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_zone %}&amp;zone={{ selected_zone|urlencode }}{% endif %}&amp;page={{ page_obj.previous_page_number }}" class="btn-outline">
+            <i class="fas fa-arrow-left mr-2" aria-hidden="true"></i>Anterior
+        </a>
+        {% else %}
+        <span class="rounded-xl border border-slate-100 px-4 py-3 text-sm text-slate-300">Anterior</span>
+        {% endif %}
+
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            {% for page_number in page_obj.paginator.page_range %}
+            {% if page_number == page_obj.number %}
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-fuchsia-600 text-sm font-bold text-white" aria-current="page">{{ page_number }}</span>
+            {% else %}
+            <a href="{% url 'home' %}?{{ params }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_zone %}&amp;zone={{ selected_zone|urlencode }}{% endif %}&amp;page={{ page_number }}" class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:border-fuchsia-200" aria-label="Ir a la pagina {{ page_number }}">{{ page_number }}</a>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_next %}
+        <a href="{% url 'home' %}?{{ params }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_zone %}&amp;zone={{ selected_zone|urlencode }}{% endif %}&amp;page={{ page_obj.next_page_number }}" class="btn-outline">
+            Siguiente<i class="fas fa-arrow-right ml-2" aria-hidden="true"></i>
+        </a>
+        {% else %}
+        <span class="rounded-xl border border-slate-100 px-4 py-3 text-sm text-slate-300">Siguiente</span>
+        {% endif %}
+    </nav>
+    {% endwith %}
+    {% endif %}
 </section>
 {% endblock %}

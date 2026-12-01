@@ -2,9 +2,10 @@
 
 Marketplace/directorio adulto para profesionales y usuarios registrados.
 
-- Los visitantes ven contenido publico.
+- Los visitantes ven contenido publico y el contacto de las profesionales (telefono, WhatsApp y Telegram) sin iniciar sesion.
+- La portada permite buscar anuncios y profesionales por texto y zona, con pestañas y ficha publica de profesional en `/perfiles/<id>/`.
 - Los usuarios registrados desbloquean contenido privado/HOT.
-- Los profesionales gestionan su perfil, anuncios, media y saldo de Tangas.
+- Los profesionales gestionan su perfil, anuncios, media y saldo de Tangas, y reciben confirmación por correo al crear un anuncio.
 - El superusuario (staff) administra todo desde el panel de control `/control/` (y el admin de Django en `/admin/`): gestiona profesionales, clientes, anuncios, media, movimientos de saldo, servicios, promociones, configuracion del sitio y la papelera (moderacion y restauracion). Tambien puede hacer recargas manuales de Tangas y configurar los paquetes de Tangas que los profesionales compran online.
 
 ## Stack
@@ -114,7 +115,7 @@ Orden recomendado para un dev nuevo o tras clonar: `SETUP.bat` → `SMART_MIGRAT
 | `AHHH_NGINX_CONF`           | Archivo de config nginx (`ahhh.conf` HTTPS o `ahhh.http.conf` solo HTTP) | `ahhh.conf` |
 | `AHHH_SESSION_COOKIE_SECURE`| Cookie session segura (solo HTTPS); `false` en despliegue HTTP temporal | `true` en prod |
 | `AHHH_CSRF_COOKIE_SECURE`   | Cookie CSRF segura (solo HTTPS); `false` en despliegue HTTP temporal  | `true` en prod |
-| `AHHH_PUBLIC_BASE_URL`      | Origen publico (sin barra final); base de la URL del webhook de pagos | vacio |
+| `AHHH_PUBLIC_BASE_URL`      | Origen publico (sin barra final); base del webhook de pagos y del link de los correos de anuncio creado | vacio |
 | `AHHH_EMAIL_HOST`           | Servidor SMTP de salida; vacio usa el backend de consola | vacio |
 | `AHHH_EMAIL_PORT`           | Puerto del SMTP                              | `587`             |
 | `AHHH_EMAIL_HOST_USER`      | Usuario del SMTP                             | vacio             |

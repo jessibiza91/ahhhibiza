@@ -137,10 +137,13 @@ Notas:
   (`redis://redis:6379/1`).
 - `AHHH_DOMAIN` se usa para emitir y renovar el certificado SSL; debe ser el
   dominio sin `www` ni `https://` y coincidir con el de `deploy/nginx/ahhh.conf`.
-- **Correo (SMTP)**: el flujo "¿Olvidaste tu contraseña?" necesita un SMTP real
-  (`AHHH_EMAIL_HOST` y credenciales). Sin ellas, el proyecto usa el backend de
-  consola: los correos se imprimen en el log del contenedor `app` y no se
-  envían. Si aún no tienes SMTP configurado, el resto del sitio funciona igual.
+- **Correo (SMTP)**: los flujos "¿Olvidaste tu contraseña?" y el aviso al crear
+  un anuncio necesitan un SMTP real (`AHHH_EMAIL_HOST` y credenciales). Sin
+  ellas, el proyecto usa el backend de consola: los correos se imprimen en el
+  log del contenedor `app` y no se envían. Si aún no tienes SMTP configurado,
+  el resto del sitio funciona igual. El enlace al anuncio en el correo se
+  construye con `request` cuando hay una petición y con `AHHH_PUBLIC_BASE_URL`
+  como respaldo; conviene dejarlo apuntando a `https://ahibiza.com`.
 - **Superadmin**: `init_admin` crea el superusuario con `AHHH_ADMIN_USERNAME` /
   `AHHH_ADMIN_PASSWORD` del `.env`. Con `AHHH_ADMIN_EMAIL` definido, además le
   asigna ese correo (idempotente, sin tocar la contraseña) para que la

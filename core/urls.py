@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from core.views import home, health
+from apps.accounts.views import public_profile
 
 from django.conf import settings
 from django.conf.urls.static import static
@@ -9,6 +10,7 @@ urlpatterns = [
     path('health/', health, name='health'),
     path('admin/', admin.site.urls),
     path('accounts/', include('apps.accounts.urls')),
+    path('perfiles/<int:user_id>/', public_profile, name='public_profile'),
     path('pagos/', include('apps.payments.urls')),
     path('', include('apps.ads.urls')),
     path('', home, name='home'),

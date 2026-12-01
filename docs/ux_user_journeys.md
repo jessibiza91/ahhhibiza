@@ -31,7 +31,8 @@ Crear una presencia publica atractiva, subir material, separar contenido publico
    - publico: visible para cualquier visitante;
    - privado/HOT: solo usuarios registrados.
 7. Vista previa real del anuncio antes o despues de guardar.
-8. Recarga y consumo de Tangas solo dentro del entorno profesional.
+8. Confirmacion por correo al crear el anuncio, con el plan elegido, el coste diario y un enlace al detalle.
+9. Recarga y consumo de Tangas solo dentro del entorno profesional.
 
 ### Dolor Actual Detectado
 
@@ -48,6 +49,7 @@ Crear una presencia publica atractiva, subir material, separar contenido publico
 - Miniaturas siempre visibles y borrado siempre accesible en tactil.
 - Lenguaje simple: "Fotos publicas", "Fotos privadas", "Guardar y ver".
 - La profesional no debe preguntarse si algo es publico o privado.
+- Si el anuncio esta activo, debe elegir un producto de promocion; el coste mostrado se toma de ese producto y no se edita a mano.
 
 ## Cliente
 
@@ -61,8 +63,8 @@ Encontrar perfiles activos, entender que se puede ver publicamente, desbloquear 
 
 1. Entra y acepta age gate.
 2. Ve tarjetas reales con foto, zona, resumen y señales de disponibilidad.
-3. Filtra por zona, servicios y busqueda.
-4. Abre un detalle con foto grande, descripcion publica y botones de contacto.
+3. Filtra por texto y zona en la pestaña de anuncios o en la de profesionales.
+4. Abre un detalle con foto grande, descripcion publica, telefono/WhatsApp/Telegram visibles como texto y botones de contacto, todo sin registro.
 5. Ve claramente que contenido HOT requiere registro.
 6. Si se registra, desbloquea descripcion privada, fotos privadas y redes.
 7. Entra a su panel cliente con favoritas y perfiles activos.
@@ -73,11 +75,12 @@ Encontrar perfiles activos, entender que se puede ver publicamente, desbloquear 
 
 ### Dolor Actual Detectado
 
-- Falta buscador/filtros reales.
-- El detalle no tiene aun una barra sticky de contacto en movil.
+- El buscador real ya combina texto y zona y separa anuncios de profesionales en pestañas; no hay filtro de servicio en esta fase.
+- El detalle ya tiene barra sticky de contacto en movil con el numero visible.
 - El contenido privado se desbloquea para clientes registrados y ya existe panel de favoritas.
 - El cliente ya puede crear perfil privado con galeria; solo lo ven profesionales favoritas y superadmin.
 - Puede hacerse mas clara la separacion visual entre publico, HOT y contacto en movil.
+- El contacto directo es publico y se muestra con texto, no solo con iconos.
 
 ## Superadmin
 
@@ -105,7 +108,7 @@ Patricia no es cliente ni profesional. Es la gestora del sistema y dispone de un
 6. Intervencion directa:
    - completar perfil;
    - subir/borrar material de galeria interna;
-   - crear, editar, pausar o borrar anuncios;
+   - crear, editar, pausar o borrar anuncios (la creacion avisa por correo al profesional y al soporte);
    - incorporar material de galeria interna a anuncios como publico o HOT.
 7. Auditoria de inactivos/impagados con modo simulacion antes de borrar.
 8. Papelera:
@@ -141,7 +144,7 @@ Patricia no es cliente ni profesional. Es la gestora del sistema y dispone de un
 ## Prioridad de Implementacion
 
 1. Profesional movil: subida/gestion de media, pasos claros y preview.
-2. Cliente movil: buscador/filtros, favoritas y contacto sticky.
+2. Cliente movil: buscador con pestañas, favoritas y contacto sticky.
 3. Superadmin: ficha visual de profesional y acciones seguras.
 4. Tangas/renovacion: saldo, consumo, historial y estados de pago.
 5. Limpieza segura: auditoria, gracia, suspension y borrado con `--dry-run`.

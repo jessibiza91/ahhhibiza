@@ -1,0 +1,37 @@
+<article class="group overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:shadow-xl">
+    <div class="relative aspect-[4/3] bg-slate-100">
+        {% with cover=ad.cover_image %}
+        {% if cover %}
+        <img src="{{ cover.image.url }}" alt="{{ ad.title }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105">
+        {% else %}
+        <div class="flex h-full w-full items-center justify-center text-slate-300">
+            <i class="fas fa-image text-4xl" aria-hidden="true"></i>
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% if user.is_authenticated and user.type == 'CLIENT' %}
+        <form method="post" action="{% url 'toggle_favorite_ad' ad.id %}" class="absolute right-3 top-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-fuchsia-600 shadow-lg transition hover:bg-fuchsia-50" title="{% if ad.id in favorite_ids %}Quitar de favoritas{% else %}Guardar favorita{% endif %}">
+                <i class="{% if ad.id in favorite_ids %}fas{% else %}far{% endif %} fa-heart" aria-hidden="true"></i>
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="p-5">
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-fuchsia-600">
+            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+            <span>{{ ad.owner.profile.get_zone_display|default:"Ibiza" }}</span>
+        </div>
+
+        <h3 class="mt-2 line-clamp-1 text-lg font-bold text-slate-900">{{ ad.title }}</h3>
+        <p class="mt-2 line-clamp-2 text-sm text-slate-500">
+            {{ ad.public_description|truncatechars:80 }}
+        </p>
+
+        <a href="{% url 'ad_detail' ad.id %}" class="btn-outline mt-5 block w-full text-center">Ver Perfil</a>
+    </div>
+</article>

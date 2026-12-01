@@ -1,0 +1,50 @@
+<article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:shadow-lg">
+    <div class="flex items-start gap-4">
+        {% if professional.profile.avatar %}
+        <img src="{{ professional.profile.avatar.url }}" alt="{{ professional.username }}" class="h-16 w-16 shrink-0 rounded-2xl bg-slate-100 object-cover">
+        {% else %}
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-purple-50 text-purple-300">
+            <i class="fas fa-user text-2xl" aria-hidden="true"></i>
+        </div>
+        {% endif %}
+
+        <div class="min-w-0 flex-1">
+            <h3 class="truncate text-lg font-bold text-slate-900">{{ professional.username }}</h3>
+            <p class="mt-1 line-clamp-2 text-sm text-slate-500">
+                {{ professional.profile.bio|default:"Profesional en Ahhh! Ibiza" }}
+            </p>
+        </div>
+    </div>
+
+    <div class="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+        <span class="rounded-full bg-slate-100 px-3 py-1">
+            <i class="fas fa-map-marker-alt mr-1 text-fuchsia-500" aria-hidden="true"></i>{{ professional.profile.get_zone_display }}
+        </span>
+        {% if professional.profile.get_age %}
+        <span class="rounded-full bg-slate-100 px-3 py-1">{{ professional.profile.get_age }} anos</span>
+        {% endif %}
+        <span class="rounded-full bg-slate-100 px-3 py-1">{{ professional.profile.get_origin_display }}</span>
+    </div>
+
+    {% if professional.phone_call_url or professional.whatsapp_url or professional.telegram_url %}
+    <div class="mt-4 flex flex-wrap gap-2">
+        {% if professional.phone_call_url %}
+        <a href="{{ professional.phone_call_url }}" class="rounded-xl bg-fuchsia-50 px-3 py-2 text-xs font-bold text-fuchsia-700 hover:bg-fuchsia-100" title="Llamar">
+            <i class="fas fa-phone mr-1" aria-hidden="true"></i>{{ professional.phone }}
+        </a>
+        {% endif %}
+        {% if professional.whatsapp_url %}
+        <a href="{{ professional.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-green-50 px-3 py-2 text-xs font-bold text-green-700 hover:bg-green-100" title="WhatsApp">
+            <i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>{{ professional.whatsapp_id|default:professional.phone }}
+        </a>
+        {% endif %}
+        {% if professional.telegram_url %}
+        <a href="{{ professional.telegram_url }}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-sky-50 px-3 py-2 text-xs font-bold text-sky-700 hover:bg-sky-100" title="Telegram">
+            <i class="fab fa-telegram mr-1" aria-hidden="true"></i>{{ professional.telegram_id }}
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <a href="{% url 'public_profile' professional.id %}" class="btn-outline mt-5 block w-full text-center">Ver perfil</a>
+</article>

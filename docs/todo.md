@@ -44,7 +44,14 @@ Notas historicas: `docs/archivo/`.
 - [x] Backup automatico de la base de datos (pg_dump comprimido + rotacion + subida opcional a Backblaze B2 via rclone) y copias DB+media con timer systemd.
 - [x] Consumo diario de Tangas de los planes de anuncios con timer systemd (degradacion a plan basico, idempotente por anuncio y dia).
 - [x] Despliegue de produccion en `ahibiza.com`: Docker Compose + nginx HTTPS con certificado real de Let's Encrypt y renovacion automatica (temporal autofirmado para arranque y despliegue por IP sin HTTPS documentados en `docs/despliegue.md`).
-- [x] Integracion Eupago en codigo: PayByLink v1.02, webhooks 1.0 y 2.0, referencia/entidad/ID de transaccion guardados en la orden, `EupagoGatewayTest` (37 tests) y suite total de 141 en verde; scripts `maintenance/check_eupago_apikey.py` y `maintenance/send_test_webhook.py`.
+- [x] Integracion Eupago en codigo: PayByLink v1.02, webhooks 1.0 y 2.0, referencia/entidad/ID de transaccion guardados en la orden, `EupagoGatewayTest` (37 tests) y suite total de 159 en verde; scripts `maintenance/check_eupago_apikey.py` y `maintenance/send_test_webhook.py`.
+- [x] Portada rotulada como "Ultimos anuncios" en lugar de "Ultimos perfiles".
+- [x] Coste diario del anuncio de solo lectura en el panel de control, sincronizado desde el producto de promocion.
+- [x] Producto de promocion obligatorio en anuncios activos; preseleccion solo de planes gratuitos activos para no asignar Básico si pasa a ser de pago.
+- [x] Orden por prioridad con `COALESCE` para que los anuncios sin producto no adelanten a los promocionados en PostgreSQL.
+- [x] Correo de anuncio creado al profesional y al soporte (plantilla `templates/ads/ad_created_email.txt`), sin romper la creacion si falla el SMTP.
+- [x] Telefono, WhatsApp y Telegram de las profesionales mostrados como texto publico en el detalle y en la barra de contacto movil, sin exigir login.
+- [x] Buscador de perfiles en portada: pestañas `Anuncios`/`Profesionales`, filtro `q`+`zone`, contadores, paginacion de 12 y ficha publica `/perfiles/<id>/` con tarjetas reutilizables.
 
 ## Ahora - Fase 1: Estabilizacion Tecnica
 

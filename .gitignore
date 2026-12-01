@@ -29,3 +29,6 @@ maintenance/*.png
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Sobra
+/temporal_docs

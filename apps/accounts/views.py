@@ -9,6 +9,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, Sum
+from django.db.models.functions import Coalesce
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
@@ -29,6 +30,38 @@ logger = logging.getLogger(__name__)
 
 def register_selector(request):
     return render(request, 'registration/signup_selection.html')
+
+
+def public_profile(request, user_id):
+    professional = get_object_or_404(
+        CustomUser.objects.select_related('profile'),
+        id=user_id,
+        type=CustomUser.Types.PROFESSIONAL,
+        is_active=True,
+        trashed_at__isnull=True,
+        profile__isnull=False,
+    )
+
+    ads = (
+        professional.ads
+        .filter(status=Ad.Status.ACTIVE, trashed_at__isnull=True)
+        .select_related('promotion_product')
+        .prefetch_related('gallery', 'services')
+        .annotate(_promo_priority=Coalesce('promotion_product__priority_weight', 0))
+        .order_by('-_promo_priority', '-created_at')
+    )
+
+    favorite_ids = set()
+    if request.user.is_authenticated and request.user.type == CustomUser.Types.CLIENT:
+        favorite_ids = set(FavoriteAd.objects.filter(user=request.user).values_list('ad_id', flat=True))
+
+    return render(request, 'accounts/public_profile.html', {
+        'professional': professional,
+        'profile': professional.profile,
+        'ads': ads,
+        'favorite_ids': favorite_ids,
+    })
+
 
 class RateLimitedLoginView(LoginView):
     template_name = 'registration/login.html'
@@ -111,7 +144,8 @@ def client_dashboard(request):
         .filter(status=Ad.Status.ACTIVE, trashed_at__isnull=True, owner__trashed_at__isnull=True)
         .select_related('owner__profile', 'promotion_product')
         .prefetch_related('gallery')
-        .order_by('-promotion_product__priority_weight', '-created_at')[:12]
+        .annotate(_promo_priority=Coalesce('promotion_product__priority_weight', 0))
+        .order_by('-_promo_priority', '-created_at')[:12]
     )
     favorite_ids = set(favorites.values_list('ad_id', flat=True))
 
