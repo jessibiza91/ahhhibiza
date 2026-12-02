@@ -17,26 +17,76 @@
             </a>
         </div>
 
+        <style>
+            #ad-builder-form .errorlist {
+                margin-top: 0.5rem;
+                padding-left: 0;
+                list-style: none;
+                color: #b91c1c;
+                font-size: 0.8125rem;
+                line-height: 1.25rem;
+            }
+            #ad-builder-form .errorlist li {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.4rem;
+            }
+            #ad-builder-form .errorlist li::before {
+                content: "\f06a";
+                font-family: "Font Awesome 6 Free";
+                font-weight: 900;
+                color: #ef4444;
+                margin-top: 0.05rem;
+            }
+            #ad-builder-form .field-error-input {
+                border-color: #f87171 !important;
+                box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.25) !important;
+            }
+            #ad-builder-form .section-error {
+                border-color: #fca5a5 !important;
+                box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.15);
+            }
+        </style>
+
         {% if form.errors %}
-        <div class="mb-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
-            Revisa los campos marcados antes de guardar.
+        <div class="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert" id="form-error-summary">
+            <div class="flex items-start gap-3">
+                <i class="fas fa-exclamation-triangle text-red-500 mt-0.5"></i>
+                <div class="flex-1">
+                    <p class="font-bold text-red-800">No se pudo guardar el anuncio. Revisa lo siguiente:</p>
+                    <ul class="mt-2 space-y-1">
+                        {% for error in form.non_field_errors %}
+                        <li><span class="font-bold">Error general:</span> {{ error }}</li>
+                        {% endfor %}
+                        {% for field in form %}
+                        {% if field.errors %}
+                        <li>
+                            <a href="#field-{{ field.name }}" class="font-bold underline decoration-red-300 hover:decoration-red-500 rounded focus:outline-none focus:ring-2 focus:ring-red-300">{{ field.label }}:</a>
+                            {% for error in field.errors %}{{ error }}{% if not forloop.last %}; {% endif %}{% endfor %}
+                        </li>
+                        {% endif %}
+                        {% endfor %}
+                    </ul>
+                    <p class="mt-3 text-xs text-red-600">Los campos con problemas aparecen resaltados en rojo en el formulario.</p>
+                </div>
+            </div>
         </div>
         {% endif %}
 
         <div class="grid grid-cols-4 gap-2 mb-5">
-            <a href="#paso-basico" class="rounded-2xl bg-white border border-slate-100 p-3 text-center shadow-sm">
+            <a href="#paso-basico" class="rounded-2xl bg-white border p-3 text-center shadow-sm transition {% if form.title.errors or form.status.errors or form.promotion_product.errors %}border-red-300 ring-2 ring-red-200{% else %}border-slate-100{% endif %}">
                 <span class="mx-auto w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-sm font-bold">1</span>
                 <span class="block text-xs font-bold text-slate-700 mt-2">Basico</span>
             </a>
-            <a href="#paso-publico" class="rounded-2xl bg-white border border-slate-100 p-3 text-center shadow-sm">
+            <a href="#paso-publico" class="rounded-2xl bg-white border p-3 text-center shadow-sm transition {% if form.public_description.errors or form.public_media.errors %}border-red-300 ring-2 ring-red-200{% else %}border-slate-100{% endif %}">
                 <span class="mx-auto w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-bold">2</span>
                 <span class="block text-xs font-bold text-slate-700 mt-2">Publico</span>
             </a>
-            <a href="#paso-hot" class="rounded-2xl bg-white border border-slate-100 p-3 text-center shadow-sm">
+            <a href="#paso-hot" class="rounded-2xl bg-white border p-3 text-center shadow-sm transition {% if form.hot_description.errors or form.hot_media.errors %}border-red-300 ring-2 ring-red-200{% else %}border-slate-100{% endif %}">
                 <span class="mx-auto w-8 h-8 rounded-full bg-fuchsia-100 text-fuchsia-700 flex items-center justify-center text-sm font-bold">3</span>
                 <span class="block text-xs font-bold text-slate-700 mt-2">HOT</span>
             </a>
-            <a href="#paso-servicios" class="rounded-2xl bg-white border border-slate-100 p-3 text-center shadow-sm">
+            <a href="#paso-servicios" class="rounded-2xl bg-white border p-3 text-center shadow-sm transition {% if form.services.errors or form.non_field_errors %}border-red-300 ring-2 ring-red-200{% else %}border-slate-100{% endif %}">
                 <span class="mx-auto w-8 h-8 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-sm font-bold">4</span>
                 <span class="block text-xs font-bold text-slate-700 mt-2">Activar</span>
             </a>
@@ -56,17 +106,18 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="md:col-span-2">
+                        <div class="md:col-span-2" id="field-title">
                             <label class="block text-sm font-bold text-slate-700 mb-2">Titulo que vera el cliente</label>
                             {{ form.title }}
                             {{ form.title.errors }}
                         </div>
-                        <div>
+                        <div id="field-status">
                             <label class="block text-sm font-bold text-slate-700 mb-2">Estado</label>
                             {{ form.status }}
+                            {{ form.status.errors }}
                             <p class="text-xs text-slate-400 mt-2">Activo aparece publicado. Cerrado queda pausado.</p>
                         </div>
-                        <div>
+                        <div id="field-promotion_product">
                             <label class="block text-sm font-bold text-slate-700 mb-2">Producto de promocion</label>
                             {{ form.promotion_product }}
                             {{ form.promotion_product.errors }}
@@ -85,14 +136,14 @@
                     </div>
 
                     <div class="space-y-5">
-                        <div>
+                        <div id="field-public_description">
                             <label class="block text-sm font-bold text-slate-700 mb-2">Descripcion publica</label>
                             {{ form.public_description }}
                             {{ form.public_description.errors }}
                             <p class="text-xs text-amber-600 mt-2">Usa una presentacion cuidada. Reserva lo explicito para la zona privada.</p>
                         </div>
 
-                        <div>
+                        <div id="field-public_media">
                             <label for="id_public_media" class="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-5 text-center hover:border-blue-400 transition">
                                 <i class="fas fa-cloud-upload-alt text-3xl text-blue-500"></i>
                                 <span class="mt-2 font-bold text-blue-800">Subir fotos publicas</span>
@@ -100,6 +151,7 @@
                             </label>
                             <div class="sr-only">{{ form.public_media }}</div>
                             <p id="public-files-status" class="text-xs text-slate-500 mt-2"></p>
+                            {{ form.public_media.errors }}
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -127,13 +179,13 @@
                     </div>
 
                     <div class="space-y-5">
-                        <div>
+                        <div id="field-hot_description">
                             <label class="block text-sm font-bold text-fuchsia-950 mb-2">Descripcion privada</label>
                             {{ form.hot_description }}
                             {{ form.hot_description.errors }}
                         </div>
 
-                        <div>
+                        <div id="field-hot_media">
                             <label for="id_hot_media" class="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-fuchsia-200 bg-white/70 p-5 text-center hover:border-fuchsia-400 transition">
                                 <i class="fas fa-lock text-3xl text-fuchsia-500"></i>
                                 <span class="mt-2 font-bold text-fuchsia-900">Subir fotos privadas</span>
@@ -141,6 +193,7 @@
                             </label>
                             <div class="sr-only">{{ form.hot_media }}</div>
                             <p id="hot-files-status" class="text-xs text-fuchsia-700 mt-2"></p>
+                            {{ form.hot_media.errors }}
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -168,13 +221,14 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3" id="field-services">
                         {% for checkbox in form.services %}
                         <label class="flex items-center gap-3 p-3 border border-slate-100 rounded-xl bg-slate-50 hover:bg-fuchsia-50 cursor-pointer transition">
                             {{ checkbox.tag }}
                             <span class="text-slate-700 font-bold text-sm">{{ checkbox.choice_label }}</span>
                         </label>
                         {% endfor %}
+                        {{ form.services.errors }}
                     </div>
                 </section>
             </div>
@@ -275,6 +329,30 @@
             hotMedia.addEventListener('change', function () {
                 updateFileStatus(hotMedia, 'hot-files-status', 'privados');
             });
+        }
+
+        const errorSummary = document.getElementById('form-error-summary');
+        if (errorSummary) {
+            const formElement = document.getElementById('ad-builder-form');
+            formElement.querySelectorAll('.errorlist').forEach(function (list) {
+                const group = list.closest('[id^="field-"]');
+                const section = list.closest('section');
+                if (section) section.classList.add('section-error');
+                if (group) {
+                    group.querySelectorAll('input, select, textarea').forEach(function (input) {
+                        if (input.type !== 'hidden') input.classList.add('field-error-input');
+                    });
+                }
+            });
+            const firstErrorList = formElement.querySelector('.errorlist');
+            if (firstErrorList) {
+                const target = firstErrorList.closest('[id^="field-"]') || firstErrorList.closest('section') || firstErrorList;
+                setTimeout(function () {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const focusable = target.querySelector('input:not([type="hidden"]):not([type="file"]), select, textarea');
+                    if (focusable) focusable.focus({ preventScroll: true });
+                }, 80);
+            }
         }
 
         document.querySelectorAll('.btn-delete-img').forEach(btn => {

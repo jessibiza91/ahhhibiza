@@ -907,6 +907,30 @@ class DailyTangasChargeTestCase(TestCase):
 
         self.assertTrue(form.is_valid(), form.errors)
 
+    def test_edit_form_does_not_autoselect_a_plan(self):
+        ad = self._ad(plan=None, status=Ad.Status.CERRADO)
+
+        form = AdForm(instance=ad, owner=self.professional)
+
+        self.assertIsNone(form.initial.get('promotion_product'))
+
+    def test_edit_legacy_ad_requires_explicit_plan_to_activate(self):
+        ad = self._ad(plan=None, status=Ad.Status.CERRADO)
+
+        data = self._form_data(self.basic)
+        data.pop('promotion_product')
+        data['status'] = Ad.Status.ACTIVE
+        invalid = AdForm(data, instance=ad, owner=self.professional)
+        self.assertFalse(invalid.is_valid())
+        self.assertIn('promotion_product', invalid.errors)
+
+        data['promotion_product'] = str(self.basic.pk)
+        valid = AdForm(data, instance=ad, owner=self.professional)
+        self.assertTrue(valid.is_valid(), valid.errors)
+        saved = valid.save()
+        self.assertEqual(saved.promotion_product, self.basic)
+        self.assertEqual(saved.status, Ad.Status.ACTIVE)
+
     def test_form_charges_first_day_on_save(self):
         self._set_balance('25.00')
 

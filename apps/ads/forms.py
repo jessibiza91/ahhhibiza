@@ -22,15 +22,6 @@ class MultipleFileField(forms.FileField):
         return [super().clean(data, initial)]
 
 
-def _free_default_product():
-    return (
-        PromotionProduct.objects
-        .filter(is_active=True, price_tangas=0)
-        .order_by('-priority_weight', 'pk')
-        .first()
-    )
-
-
 class AdForm(forms.ModelForm):
     STATUS_CHOICES = [
         ('ACTIVE', 'Activo'),
@@ -40,7 +31,7 @@ class AdForm(forms.ModelForm):
     promotion_product = forms.ModelChoiceField(
         queryset=PromotionProduct.objects.none(),
         required=False,
-        empty_label="Basico - sin promocion",
+        empty_label="Sin producto (solo para cerrado)",
         widget=forms.Select(attrs={'class': 'w-full px-4 py-2 border rounded-lg focus:ring-fuchsia-500 bg-white'}),
         label="Producto de promocion"
     )
@@ -94,11 +85,10 @@ class AdForm(forms.ModelForm):
         # Se captura antes de validar: ModelForm escribe los datos limpios en
         # self.instance durante is_valid(), lo que enmascara el plan previo.
         self._original_promotion_product_id = self.instance.promotion_product_id
+        # Solo se ofrecen planes activos que existen de verdad; no se
+        # autoselecciona ninguno. El profesional debe elegir uno explicito
+        # para poder publicar en estado ACTIVO (si no, clean() lo bloquea).
         self.fields['promotion_product'].queryset = PromotionProduct.objects.filter(is_active=True)
-        if not self.instance.pk and not self.initial.get('promotion_product'):
-            default_product = _free_default_product()
-            if default_product:
-                self.initial['promotion_product'] = default_product.pk
 
     def _is_exempt(self):
         return bool(
@@ -200,13 +190,6 @@ class ControlAdForm(forms.ModelForm):
             'tangas_charge_exempt': forms.CheckboxInput(attrs={'class': 'h-5 w-5 rounded text-fuchsia-600'}),
             'tangas_exempt_reason': forms.TextInput(attrs={'class': 'w-full px-4 py-3 border rounded-xl focus:ring-fuchsia-500', 'placeholder': 'P.ej. cortesia para lanzamiento'}),
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not self.instance.pk and not self.initial.get('promotion_product'):
-            default_product = _free_default_product()
-            if default_product:
-                self.initial['promotion_product'] = default_product.pk
 
     def clean(self):
         cleaned_data = super().clean()
