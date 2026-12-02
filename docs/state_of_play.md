@@ -1,6 +1,6 @@
 # Estado Actual - Ahhh! Ibiza
 
-Ultima revision: 2026-11-30.
+Ultima revision: 2026-12-01.
 
 Documentos de referencia:
 
@@ -23,17 +23,16 @@ El sitio esta publicado en produccion:
   (timer `ahhh-certbot-renew`). `www.ahibiza.com` resuelve por CNAME al dominio
   principal, pero el certificado actual cubre solo `ahibiza.com`: usar el apex
   en URLs publicas (webhook incluido).
-- **Pasarela**: `AHHH_PAYMENT_GATEWAY=disabled` en el servidor. La integracion
-  con Eupago esta completa en codigo (ver abajo), pero aun no se ha desplegado
-  ni activado: la recarga online muestra "no disponible" y el superadmin ajusta
-  saldo manualmente.
+- **Pasarela**: **Eupago activa en produccion** (`AHHH_PAYMENT_GATEWAY=eupago`),
+  con `AHHH_PUBLIC_BASE_URL=https://ahibiza.com`. La recarga online de Tangas
+  esta operativa; el superadmin conserva ademas la recarga manual de saldo.
 - **Automatismos activos**: backup diario (DB + media) y cobro diario de Tangas
   de los planes de anuncios.
 - Detalles y redespilegue desde cero: `docs/despliegue.md`.
 
 ## Pasarela de pago (Eupago)
 
-Estado a 2026-11-02; detalle completo en `docs/eupago_integracion.md`.
+Estado a 2026-12-01; detalle completo en `docs/eupago_integracion.md`.
 
 | Pieza | Estado |
 | --- | --- |
@@ -46,9 +45,9 @@ Estado a 2026-11-02; detalle completo en `docs/eupago_integracion.md`.
 | API key de produccion | Verificada (`201 Success`): crea checkout real |
 | API key de sandbox | Disponible (key demo): checkout y webhooks probados |
 | Clave de firma del canal (2.0) | Disponible; firma base64 confirmada |
-| Callback en el backoffice | Sandbox configurado; produccion pendiente: `https://ahibiza.com/pagos/webhook/` |
+| Callback en el backoffice | Produccion configurada: `https://ahibiza.com/pagos/webhook/` |
 | Prueba end-to-end | Hecha en sandbox por ngrok: Eupago notifica, la orden pasa a PAID y acredita saldo |
-| Despliegue / activacion | Pendiente (fase 4); produccion sigue en `disabled` |
+| Despliegue / activacion | **Desplegado y activo en produccion** (Eupago) |
 
 Lo que la documentacion oficial de Eupago no deja claro y se comprobo a mano:
 hay **una API key por entorno** (solo cambiar la URL no basta), el webhook 2.0
@@ -58,9 +57,9 @@ firma es **base64** (el SDK de terceros dice hex) y el aviso 2.0 real trae
 notifica pagos realizados.
 
 El ciclo de compra online de Tangas esta implementado con una pasarela simulada
-(`dummy`) para desarrollo y con Eupago para produccion. Falta cerrar
-credenciales de sandbox (o decidir probar en produccion con una compra minima
-real), configurar el callback y desplegar.
+(`dummy`) para desarrollo y con Eupago activa en produccion. Quedan como
+pendientes de negocio/operacion el KYC de la cuenta, la politica de reembolso y
+el precio final de los paquetes.
 
 ## Funcionalidad Estable
 
@@ -119,8 +118,8 @@ real), configurar el callback y desplegar.
 - Control visual de paquetes de Tangas (crear, editar, desactivar) desde el panel.
 - Paquetes, ordenes y logs de webhook tambien registrados en Django Admin.
 - Pasarela aislada tras `BaseGateway` + registry; `dummy` bloqueada en produccion,
-  `disabled` para produccion sin pasarela real y `eupago` integrada (PayByLink +
-  webhooks 1.0/2.0, con tests).
+  `disabled` para produccion sin pasarela y `eupago` **integrada y activa en
+  produccion** (PayByLink + webhooks 1.0/2.0, con tests).
 - `AHHH_PAYMENT_MODE` (test/live) validado al arrancar.
 - Scripts de mantenimiento: `maintenance/check_eupago_apikey.py` (validar la key
   contra cada entorno) y `maintenance/send_test_webhook.py` (ensayar el webhook
@@ -151,9 +150,9 @@ real), configurar el callback y desplegar.
 
 ## Pendiente Prioritario
 
-1. Cerrar la pasarela Eupago: conseguir la API key de sandbox (o decidir probar en
-   produccion con una compra minima real), configurar el callback como 1.0 o 2.0
-   y desplegar/activar (`docs/eupago_integracion.md`, fases 3-4).
+1. Cerrar los flecos de la pasarela Eupago ya activa: confirmar el KYC de la
+   cuenta, definir el precio final de los paquetes y la politica de reembolso
+   (`docs/eupago_integracion.md`, `docs/pagos_pasarela.md`).
 2. Dividir la ficha extensa de superadmin en secciones o pestanas.
 3. Revisar visualmente formularios autenticados de perfil y anuncio en telefono real.
 4. Incorporar estados de subida y mensajes de exito/error mas claros.
@@ -163,8 +162,8 @@ real), configurar el callback y desplegar.
 
 ## Decisiones Pendientes
 
-- Pasarela de pago elegida (Eupago); queda el KYC, la key de sandbox y el precio final de los paquetes de Tangas.
-- Version de webhook a usar: 2.0 (necesita la clave de firma del canal) o 1.0 (solo pagos realizados).
+- Pasarela de pago Eupago ya activa en produccion; queda el KYC y el precio final de los paquetes de Tangas.
+- Version de webhook configurada en el canal (1.0 o 2.0) y su clave de firma en el servidor; la 1.0 solo avisa de pagos realizados.
 - Regla exacta de consumo y renovacion de Tangas.
 - Politica de reembolso de recargas.
 - Periodos de gracia y retencion por impago o inactividad.

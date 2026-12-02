@@ -96,7 +96,7 @@ Variables en `.env` (ver `.env.example`):
 
 | Variable               | Valores                 | Descripcion                                   |
 | ---------------------- | ----------------------- | --------------------------------------------- |
-| `AHHH_PAYMENT_GATEWAY` | `dummy`, `disabled`, `eupago` | Pasarela activa. `dummy` solo en desarrollo; `disabled` en produccion sin pasarela real (bloquea la recarga). `eupago` es la integrada (ver `docs/eupago_integracion.md`). |
+| `AHHH_PAYMENT_GATEWAY` | `dummy`, `disabled`, `eupago` | Pasarela activa. `dummy` solo en desarrollo; `disabled` en produccion sin pasarela real (bloquea la recarga). `eupago` es la activa en produccion (ver `docs/eupago_integracion.md`). |
 | `AHHH_PAYMENT_MODE`    | `test`, `live`          | Modo de operacion. Validado al arrancar.      |
 | `AHHH_PUBLIC_BASE_URL` | URL, sin barra final    | Origen publico (ej. `https://ahibiza.com`). Se usa para construir la URL del webhook que configura la pasarela. |
 | `AHHH_EUPAGO_API_KEY`  | `xxxx-xxxx-xxxx-xxxx-xxxx` | API key del canal de Eupago. **Cada entorno tiene la suya**: la de produccion no sirve en sandbox ni al reves. |
@@ -163,26 +163,25 @@ El contrato del gateway es minimo a proposito: el `dummy` muestra que todo el
 ciclo funciona sin pasarela real, y una pasarela nueva solo tiene que traducir
 su API al contrato de `BaseGateway`.
 
-## Pendiente antes de cobrar de verdad
+## Pendiente de cerrar (pasarela ya activa)
 
 1. **Pasarela elegida: Eupago** (adulto-friendly; visto bueno de la plataforma
    en la fase 0). Integracion en `apps/payments/gateways/eupago.py`, detalle en
    `docs/eupago_integracion.md`. Queda confirmar el KYC de la cuenta.
 
-2. **Credenciales.** Hay una API key de **produccion** verificada. Falta la API
-   key de **sandbox** (cada entorno usa la suya) para poder probar sin cobrar,
-   y -solo si se usa el webhook 2.0- la clave de firma del canal
+2. **Credenciales.** La produccion usa la API key de **produccion** verificada.
+   La API key de **sandbox** (cada entorno usa la suya) es opcional, para probar
+   sin cobrar; y -solo si se usa el webhook 2.0- la clave de firma del canal
    ("Chave Criptografica"). Sin ella se puede usar el webhook 1.0.
 
-3. **HTTPS para el webhook.** Resuelto en produccion (`ahibiza.com` con
-   Let's Encrypt); para pruebas locales, un tunel (ngrok/cloudflared). La URL a
-   configurar es `public_webhook_url()` =
+3. **HTTPS para el webhook.** Resuelto y configurado en produccion
+   (`ahibiza.com` con Let's Encrypt); para pruebas locales, un tunel
+   (ngrok/cloudflared). La URL configurada es `public_webhook_url()` =
    `https://ahibiza.com/pagos/webhook/`.
 
 4. **Webhook.** Implementados 1.0 (GET, valida `chave_api`) y 2.0 (POST JSON
-   con HMAC SHA-256 en `X-Signature`). Probado end-to-end en local; falta
-   desplegarlo y recibir el primer webhook real de Eupago. La 1.0 solo avisa de
-   pagos realizados (no error/cancelado/expirado).
+   con HMAC SHA-256 en `X-Signature`) y desplegados en produccion. La 1.0 solo
+   avisa de pagos realizados (no error/cancelado/expirado).
 
 5. **Decisiones de negocio pendientes** (del roadmap): politica de reembolso
    (el stub `refund_order` no descuenta Tangas ya gastadas), precio final de los
@@ -194,7 +193,7 @@ Implementado y verificado (**159 tests** de la suite completa, incluyendo
 `RechargeFlowTest` y `EupagoGatewayTest`): creacion de orden PENDING, checkout,
 confirmacion con acreditacion atomica e idempotente, fallo sin acreditacion,
 cancelacion, gestion visual de paquetes por superadmin y admin de Django para
-paquetes, ordenes y logs. Integracion Eupago completa en codigo (PayByLink +
-webhooks 1.0/2.0); en produccion la pasarela sigue en `disabled` hasta la fase
-4 (despliegue, credenciales de sandbox, configuracion del callback y compra
-real minima).
+paquetes, ordenes y logs. Integracion Eupago completa (PayByLink + webhooks
+1.0/2.0) y **desplegada y activa en produccion** sobre `https://ahibiza.com`.
+Quedan flecos de negocio: KYC, precio final de los paquetes y politica de
+reembolso.

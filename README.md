@@ -110,7 +110,7 @@ Orden recomendado para un dev nuevo o tras clonar: `SETUP.bat` → `SMART_MIGRAT
 | `AHHH_ADMIN_USERNAME`       | Usuario superadmin (para `init_admin`)    | `Patricia`         |
 | `AHHH_ADMIN_PASSWORD`       | Password del superadmin                   | (obligatorio)      |
 | `AHHH_ADMIN_EMAIL`          | Correo del superadmin (init_admin se lo asigna, idempotente) | vacio |
-| `AHHH_PAYMENT_GATEWAY`      | Pasarela de pago activa (`dummy` desarrollo, `disabled` prod sin pasarela) | `dummy`      |
+| `AHHH_PAYMENT_GATEWAY`      | Pasarela de pago activa (`dummy` desarrollo, `eupago` produccion, `disabled` sin pasarela) | `dummy`      |
 | `AHHH_PAYMENT_MODE`         | Modo de la pasarela: `test` o `live`      | `test`             |
 | `AHHH_NGINX_CONF`           | Archivo de config nginx (`ahhh.conf` HTTPS o `ahhh.http.conf` solo HTTP) | `ahhh.conf` |
 | `AHHH_SESSION_COOKIE_SECURE`| Cookie session segura (solo HTTPS); `false` en despliegue HTTP temporal | `true` en prod |
@@ -145,8 +145,8 @@ referencia del despliegue real actual: dominio, IP y automatismos activos).
 
 Los profesionales compran Tangas online: la pasarela esta abstraida tras una
 interfaz comun y en desarrollo usa `dummy` (no cobra nada). En produccion esta
-en `disabled` hasta elegir una pasarela real adulto-friendly y conectar su
-webhook con firma en HTTPS. Detalle y arquitectura en `docs/pagos_pasarela.md`.
+activa con **Eupago** (PayByLink + webhook firmado en HTTPS) sobre
+`https://ahibiza.com`. Detalle y arquitectura en `docs/pagos_pasarela.md`.
 
 Mas detalle en `docs/roadmap.md` (vision y fases maestras) y `docs/state_of_play.md` (estado actual del proyecto).
 

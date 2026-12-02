@@ -60,4 +60,4 @@ Ahhh! Ibiza es un marketplace/directorio adulto para profesionales y usuarios re
 - La ruta de borrado de imagenes de anuncio esta conectada en `apps/ads/urls.py`.
 - `maintenance/clean_structure.py` solo borra caches Python; no borra migraciones.
 - El sitio esta en produccion (https://ahibiza.com) con HTTPS real de Let's Encrypt y renovacion automatica. El dominio real es `ahibiza.com` (con una h); los ejemplos de la documentacion usan `ahhh-ibiza.com`/`tu-dominio.com` y hay que ajustarlos al dominio propio en el `.env` y en `deploy/nginx/ahhh.conf`.
-- La pasarela de pagos esta en `disabled`: la recarga online bloqueada hasta integrar una pasarela real (ver `docs/pagos_pasarela.md`).
+- La pasarela de pagos es Eupago y esta activa en produccion (`https://ahibiza.com`); `dummy` sigue reservada a desarrollo (ver `docs/pagos_pasarela.md`).

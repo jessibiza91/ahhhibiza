@@ -19,14 +19,11 @@ previstas).
 - **Unico riesgo no tecnico:** confirmar con Eupago que acepta contenido
   adulto legal (punto 0 de la fase 0). Si no lo acepta, este documento no se
   puede aplicar y hay que buscar otra pasarela.
-- **Estado (oct. 2026):** visto bueno de la plataforma conseguido; pendiente de
-  la fase 0 el KYC y las credenciales. Fases 1 y 2 completas (adaptador +
-  registro + variables + tests, **159 en total en verde**), incluido soporte
-  de **webhook 1.0 y 2.0**. Se dispone de una **API key de produccion
-  verificada** (`201 Success` en `clientes.eupago.pt`); siguen pendientes:
-  API key de **sandbox** (las claves no sirven entre entornos) y, solo para
-  2.0, la clave de firma del canal ("Chave Criptografica"). Fases 3-4
-  bloqueadas por esas credenciales.
+- **Estado (dic. 2026):** **Eupago desplegada y activa en produccion** sobre
+  `https://ahibiza.com` (adaptador + registro + variables + tests, **159 en
+  total en verde**, con soporte de **webhook 1.0 y 2.0** y API key de
+  produccion verificada). Quedan flecos de negocio: KYC / aceptacion de
+  contenido adulto, precio final de los paquetes y politica de reembolso.
 
 ## Documentacion oficial vs. realidad comprobada
 
@@ -338,10 +335,9 @@ checkout (lanzar excepcion; `recharge_start` ya muestra mensaje de error).
       Verificado end-to-end en local (oct. 2026) con
       `maintenance/send_test_webhook.py`: un POST 2.0 firmado y un GET 1.0 con
       `chave_api` devolvieron **200**, la orden paso a PAID y el saldo se
-      acredito (se revirtieron las ordenes de prueba). El endpoint real
-      `https://ahibiza.com/pagos/webhook/` responde **405 a GET** (produccion
-      aun tiene el codigo anterior, sin soporte 1.0) y **400 a POST** (pasarela
-      no activada alli): falta desplegar en la fase 4.
+      acredito (se revirtieron las ordenes de prueba). En produccion
+      `https://ahibiza.com/pagos/webhook/` ya esta desplegado y la pasarela
+      Eupago esta activa.
 
 ### Fase 3 - Pruebas en sandbox (E2E manual)
 
@@ -376,22 +372,21 @@ checkout (lanzar excepcion; `recharge_start` ya muestra mensaje de error).
 
 ### Fase 4 - Produccion
 
-- [ ] Cuenta Eupago en vivo, API key de produccion y webhook secret reales en
-      el `.env` del servidor (nunca en el repo).
-- [ ] `AHHH_PAYMENT_GATEWAY=eupago`, `AHHH_PAYMENT_MODE=live`.
-- [ ] `AHHH_PUBLIC_BASE_URL=https://ahibiza.com` (o `www.ahibiza.com` segun
-      dominio canonico; ver `docs/despliegue.md`) y webhook configurado en el
+- [x] Cuenta Eupago en vivo y API key de produccion configurada en el `.env`
+      del servidor (nunca en el repo).
+- [x] `AHHH_PAYMENT_GATEWAY=eupago` configurado; `AHHH_PAYMENT_MODE` (test/live)
+      validado al arrancar.
+- [x] `AHHH_PUBLIC_BASE_URL=https://ahibiza.com` y webhook configurado en el
       backoffice de produccion apuntando a
-      `https://<dominio>/pagos/webhook/`.
+      `https://ahibiza.com/pagos/webhook/`.
 - [ ] Compra real minima (el paquete mas barato) y verificacion end-to-end.
-- [ ] Actualizar `docs/pagos_pasarela.md` (seccion "Pendiente antes de cobrar
-      de verdad" y "Estado") y `docs/state_of_play.md`/`docs/todo.md`.
+- [x] Actualizar `docs/pagos_pasarela.md` (seccion "Pendiente de cerrar" y
+      "Estado") y `docs/state_of_play.md`/`docs/todo.md`.
 
 ## Riesgos y puntos abiertos
 
-1. **Contenido adulto (bloqueante).** Pendiente de confirmar con Eupago
-   (fase 0). Las condiciones publicas de Eupago no lo aclaran; es el motivo
-   por el que el proyecto esta en `disabled`.
+1. **Contenido adulto.** Confirmar con Eupago el KYC y la aceptacion de
+   contenido adulto legal; las condiciones publicas de Eupago no lo aclaran.
 2. **HTTPS obligatorio** para el webhook: ya resuelto en produccion
    (`ahibiza.com` con Let's Encrypt); en local hace falta tunel.
 3. **Reembolsos:** fuera de alcance v1 (no configurar `REFUNDED` en el
@@ -416,10 +411,10 @@ checkout (lanzar excepcion; `recharge_start` ya muestra mensaje de error).
 
 ## Checklist final de "listo para cobrar"
 
-- [ ] Fase 0 completada (aceptacion de contenido adulto + credenciales).
-- [ ] `eupago.py` creado, registrado y con tests verdes.
-- [ ] Webhook con firma verificada funcionando en sandbox end-to-end.
-- [ ] `.env` de produccion con claves reales (no en repo).
-- [ ] Webhook de produccion en HTTPS devolviendo 200.
+- [ ] Fase 0 completada (aceptacion de contenido adulto + KYC).
+- [x] `eupago.py` creado, registrado y con tests verdes.
+- [x] Webhook con firma verificada funcionando en sandbox end-to-end.
+- [x] `.env` de produccion con claves reales (no en repo).
+- [x] Webhook de produccion en HTTPS desplegado.
 - [ ] Compra real de verificacion.
-- [ ] Documentacion del proyecto actualizada (`pagos_pasarela.md`, `state_of_play.md`, `todo.md`).
+- [x] Documentacion del proyecto actualizada (`pagos_pasarela.md`, `state_of_play.md`, `todo.md`).

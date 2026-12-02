@@ -51,7 +51,7 @@ Problemas detectados antes del lanzamiento y estado actual:
 - Corregido: se retiro la logica temporal para un usuario concreto.
 - Corregido: settings configurables por entorno, zona horaria local y protecciones HTTPS al desactivar `DEBUG`.
 - Corregido: filtros de portada por texto y zona; se retiro el selector de categoria.
-- Implementado: recarga online de Tangas y pasarela Eupago (PayByLink + webhooks 1.0/2.0) en codigo; quedan la key de sandbox, el callback en el backoffice y el despliegue/activacion.
+- Implementado: recarga online de Tangas y pasarela Eupago (PayByLink + webhooks 1.0/2.0) desplegada y activa en produccion; quedan el KYC, el precio final de los paquetes y la politica de reembolso.
 - Validado: contratos autenticados criticos cubiertos por tests; queda revision visual de formularios con sesion.
 
 ## Fase 1 - Estabilizacion Tecnica
@@ -101,12 +101,11 @@ Objetivo: controlar el uso de almacenamiento y liberar espacio de manera automat
 
 Los Tangas son saldo interno del profesional. No son un precio publico, no aparecen en fichas ni detalles para clientes, y sirven para recargar la cuenta profesional, renovar anuncios y consumir promocion/prioridad dentro de la plataforma.
 
-### Compra online de Tangas (implementada; pasarela Eupago en codigo)
+### Compra online de Tangas (implementada; Eupago activa en produccion)
 
-El flujo de compra esta construido y probado. La pasarela real elegida es
-**Eupago** y ya esta integrada en codigo (PayByLink + webhooks 1.0/2.0), pero
-en produccion sigue `disabled` hasta cerrar credenciales y desplegar: solo
-cobra de verdad cuando se active.
+El flujo de compra esta construido y probado. La pasarela real es **Eupago**
+(PayByLink + webhooks 1.0/2.0) y esta desplegada y activa en produccion sobre
+`https://ahibiza.com`. Quedan flecos de negocio (KYC, precio final y reembolsos).
 
 - Los profesionales eligen un paquete en su cartera y se crea una orden PENDING.
 - La pasarela (via contrato `BaseGateway`) devuelve una URL de pago.
@@ -118,10 +117,9 @@ cobra de verdad cuando se active.
 - `AHHH_PAYMENT_GATEWAY` (dummy/disabled/eupago) y `AHHH_PAYMENT_MODE`
   (test/live) se configuran por entorno. `dummy` esta bloqueada en produccion.
 
-Pendiente: API key de sandbox de Eupago (o decision de probar en produccion con
-una compra minima), configurar el callback como 1.0 o 2.0, desplegar y
-confirmar el KYC. Detalle completo en `docs/eupago_integracion.md` y
-`docs/pagos_pasarela.md`.
+Pendiente: confirmar el KYC de la cuenta Eupago, definir el precio final de los
+paquetes y la politica de reembolso. Detalle completo en
+`docs/eupago_integracion.md` y `docs/pagos_pasarela.md`.
 
 ### Politica de Profesionales Inactivos
 
@@ -190,7 +188,7 @@ Objetivo: poder desplegar con seguridad.
 
 Antes de lanzar, hay que decidir:
 
-- Precio final de los paquetes de Tangas (la pasarela ya elegida es Eupago; falta la key de sandbox, el KYC y desplegarla).
+- Precio final de los paquetes de Tangas (la pasarela Eupago ya esta activa en produccion; falta cerrar el KYC y los reembolsos).
 - Periodo exacto de gracia para profesionales impagados.
 - Si se elimina la cuenta completa o solo media/anuncios tras impago.
 - Cuota inicial por profesional.
@@ -200,3 +198,5 @@ Antes de lanzar, hay que decidir:
 
 - Dominio y hosting: `ahibiza.com` en 103.6.171.164 con HTTPS real (Let's Encrypt)
   y renovacion automatica. Detalles en `docs/despliegue.md`.
+- Pasarela de pago: Eupago desplegada y activa en produccion
+  (`https://ahibiza.com`).

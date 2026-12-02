@@ -17,7 +17,8 @@ El sitio ya está en producción. Esto es lo que hay ahora mismo:
   `ahhh-certbot-renew`). Por el historial de la primera emisión, nginx usa la
   ruta `/etc/letsencrypt/live/ahibiza.com-0001/` en `deploy/nginx/ahhh.conf`.
 - **`.env`**: `AHHH_DOMAIN=ahibiza.com`, `AHHH_NGINX_CONF=ahhh.conf`,
-  `AHHH_PAYMENT_GATEWAY=disabled`, cookies seguras activas (`DEBUG=false`).
+  `AHHH_PAYMENT_GATEWAY=eupago`, `AHHH_PUBLIC_BASE_URL=https://ahibiza.com`,
+  cookies seguras activas (`DEBUG=false`).
 - **Automatismos activos**: backup diario de la base + media y timer de cobro
   diario de Tangas.
 
@@ -115,7 +116,8 @@ AHHH_ADMIN_USERNAME=Patricia
 AHHH_ADMIN_PASSWORD=<contraseña del superadmin>
 AHHH_ADMIN_EMAIL=patricia@tu-dominio.com
 AHHH_AUTH_RATE=5/h
-# Pasarela sin pasarela real: 'disabled' bloquea la recarga con mensaje claro
+# Pasarela de pago: 'eupago' para cobros reales (requiere AHHH_EUPAGO_API_KEY);
+# 'disabled' bloquea la recarga sin pasarela real
 AHHH_PAYMENT_GATEWAY=disabled
 AHHH_EMAIL_HOST=<servidor SMTP del proveedor>
 AHHH_EMAIL_HOST_USER=<usuario del SMTP>
@@ -149,10 +151,12 @@ Notas:
   asigna ese correo (idempotente, sin tocar la contraseña) para que la
   recuperación por email le funcione. Sin correo, la contraseña se recupera por
   el servidor: `sudo docker compose exec app python manage.py changepassword Patricia`.
-- **Pasarela de pagos**: hasta que se integre una pasarela real se usa
-  `AHHH_PAYMENT_GATEWAY=disabled`, que bloquea la recarga online con un mensaje
-  claro y deja el resto del sitio funcionando. Sin ese valor, con `AHHH_DEBUG=false`
-  Django usa la pasarela `dummy` por defecto y el arranque falla (payments.E001).
+- **Pasarela de pagos**: la produccion actual usa `AHHH_PAYMENT_GATEWAY=eupago`
+  (con su API key y, opcionalmente, la clave de firma del webhook 2.0). Si se
+  despliega sin pasarela real, `AHHH_PAYMENT_GATEWAY=disabled` bloquea la recarga
+  online con un mensaje claro y deja el resto del sitio funcionando. Sin ese
+  valor, con `AHHH_DEBUG=false` Django usa `dummy` por defecto y el arranque falla
+  (payments.E001).
 - El `.env` no debe versionarse ni compartirse.
 
 ### 4.3 Alternativa: despliegue por IP sin dominio (fase temporal)
@@ -172,7 +176,8 @@ AHHH_POSTGRES_PASSWORD=<contraseña segura de la base de datos>
 AHHH_ADMIN_USERNAME=Patricia
 AHHH_ADMIN_PASSWORD=<contraseña del superadmin>
 AHHH_AUTH_RATE=5/h
-# Pasarela sin pasarela real: 'disabled' bloquea la recarga con mensaje claro
+# Pasarela de pago: 'eupago' para cobros reales (requiere AHHH_EUPAGO_API_KEY);
+# 'disabled' bloquea la recarga sin pasarela real
 AHHH_PAYMENT_GATEWAY=disabled
 AHHH_PAYMENT_MODE=test
 
@@ -200,9 +205,10 @@ Notas de esta modalidad:
   de la app consulta `http://127.0.0.1:8000/health/`, y si ese host no esta en
   la lista Django responde 400 y el contenedor queda `unhealthy`. En produccion
   deja algo como `tu-dominio.com,www.tu-dominio.com,localhost,127.0.0.1,[::1]`.
-- **Recarga de Tangas**: con `AHHH_PAYMENT_GATEWAY=disabled` el sitio funciona
-  completo pero la recarga online muestra "no disponible" hasta que se integre
-  una pasarela real (el superadmin puede seguir ajustando saldo manualmente).
+- **Recarga de Tangas**: en produccion esta activa con Eupago. Con
+  `AHHH_PAYMENT_GATEWAY=disabled` el sitio funciona completo pero la recarga
+  online muestra "no disponible" (el superadmin puede seguir ajustando saldo
+  manualmente).
 - Verifica con `curl http://<IP>/health/` (sin `-k`, ya no hay HTTPS).
 
 ### 4.4 Preparar el certificado (obligatorio antes del primer arranque)

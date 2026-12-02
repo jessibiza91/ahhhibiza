@@ -44,7 +44,7 @@ Notas historicas: `docs/archivo/`.
 - [x] Backup automatico de la base de datos (pg_dump comprimido + rotacion + subida opcional a Backblaze B2 via rclone) y copias DB+media con timer systemd.
 - [x] Consumo diario de Tangas de los planes de anuncios con timer systemd (degradacion a plan basico, idempotente por anuncio y dia).
 - [x] Despliegue de produccion en `ahibiza.com`: Docker Compose + nginx HTTPS con certificado real de Let's Encrypt y renovacion automatica (temporal autofirmado para arranque y despliegue por IP sin HTTPS documentados en `docs/despliegue.md`).
-- [x] Integracion Eupago en codigo: PayByLink v1.02, webhooks 1.0 y 2.0, referencia/entidad/ID de transaccion guardados en la orden, `EupagoGatewayTest` (37 tests) y suite total de 159 en verde; scripts `maintenance/check_eupago_apikey.py` y `maintenance/send_test_webhook.py`.
+- [x] Integracion Eupago: PayByLink v1.02, webhooks 1.0 y 2.0, referencia/entidad/ID de transaccion guardados en la orden, `EupagoGatewayTest` (37 tests) y suite total de 159 en verde; scripts `maintenance/check_eupago_apikey.py` y `maintenance/send_test_webhook.py`. Desplegada y activa en produccion (`https://ahibiza.com`).
 - [x] Portada rotulada como "Ultimos anuncios" en lugar de "Ultimos perfiles".
 - [x] Coste diario del anuncio de solo lectura en el panel de control, sincronizado desde el producto de promocion.
 - [x] Producto de promocion obligatorio en anuncios activos; preseleccion solo de planes gratuitos activos para no asignar Básico si pasa a ser de pago.
@@ -98,8 +98,8 @@ Notas historicas: `docs/archivo/`.
 - [x] Elegir pasarela real adulto-friendly y conectarla al contrato `BaseGateway` (Eupago: PayByLink + webhooks 1.0/2.0, `apps/payments/gateways/eupago.py`).
 - [x] Validar y firmar webhooks en codigo: 2.0 (POST + HMAC `X-Signature` base64) y 1.0 (GET + `chave_api`), con URL publica HTTPS (`docs/eupago_integracion.md`).
 - [x] Guardar en la orden los datos del cobro que envia la pasarela (referencia, entidad e ID de transaccion), visibles y buscables en el admin.
-- [x] Conseguir la API key de sandbox de Eupago (o decidir probar en produccion con una compra minima real) y configurar el callback en el canal.
-- [ ] Desplegar y activar Eupago en produccion (`AHHH_PAYMENT_GATEWAY=eupago`, `AHHH_PAYMENT_MODE=live`, `AHHH_PUBLIC_BASE_URL=https://ahibiza.com`).
+- [x] Conseguir la API key de Eupago y configurar el callback en el canal.
+- [x] Desplegar y activar Eupago en produccion (`AHHH_PAYMENT_GATEWAY=eupago`, `AHHH_PUBLIC_BASE_URL=https://ahibiza.com`).
 - [ ] Confirmar KYC/verificacion de la cuenta Eupago y aceptacion de contenido adulto.
 - [ ] Definir modelo de suscripcion profesional.
 - [ ] Guardar ultima actividad real del profesional.
