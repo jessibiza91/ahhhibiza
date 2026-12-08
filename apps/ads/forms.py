@@ -115,10 +115,12 @@ class AdForm(forms.ModelForm):
         ):
             owner = self._ad_owner or self.instance.owner
             if owner and owner.tangas_balance < product.price_tangas:
+                missing = product.price_tangas - owner.tangas_balance
                 self.add_error(
                     'promotion_product',
                     f'Saldo insuficiente de Tangas para este plan '
-                    f'(coste por dia: {product.price_tangas} T).',
+                    f'(coste por dia: {product.price_tangas} T; tu saldo: {owner.tangas_balance} T; '
+                    f'te faltan: {missing} T). Puedes recargar y volver a guardar.',
                 )
         return cleaned_data
 
